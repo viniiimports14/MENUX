@@ -439,7 +439,7 @@
 <div id="menuxOnboardingSteps" style="display:grid;gap:9px;margin-top:15px" aria-live="polite"></div>
 </section>
 </section>
-<section class="page" id="orders"><div class="row between menux-orders-toolbar"><h2 class="menux-orders-subtitle">Central de pedidos</h2><div class="menux-manual-top-actions"><button class="btn primary" type="button" id="menuxManualNew">＋ Pedido manual</button><button class="btn" id="refreshOrders">↻ Atualizar pedidos</button></div></div><p class="muted small menux-orders-helper">Atualização automática a cada 20 segundos · A lista reinicia à meia-noite sem apagar o histórico.</p><div class="card" id="menuxMainOrders"><div class="muted small">Carregando pedidos online...</div></div><div class="card" id="menuxReviewInvites" style="margin-top:14px;display:block"><h3 style="margin:0 0 10px">⭐ Solicitar avaliações de pedidos concluídos</h3><p class="muted small">Sem alterar os cartões dos pedidos. Abra o WhatsApp individualmente apenas para clientes que autorizaram esse contato. Nenhuma mensagem é enviada automaticamente.</p><div id="menuxReviewReminder" class="muted small" style="margin-top:10px" aria-live="polite"></div><div id="menuxReviewInvitesList" style="margin-top:12px"></div></div><div id="ordersList" hidden aria-hidden="true"></div></section>
+<section class="page" id="orders"><div class="row between menux-orders-toolbar"><h2 class="menux-orders-subtitle">Central de pedidos</h2><div class="menux-manual-top-actions"><button class="btn primary" type="button" id="menuxManualNew">＋ Pedido manual</button><button class="btn" id="refreshOrders">↻ Atualizar pedidos</button></div></div><p class="muted small menux-orders-helper">Atualização automática a cada 20 segundos · A lista reinicia à meia-noite sem apagar o histórico.</p><div id="menuxPrintWarning" role="status" aria-live="polite" hidden style="margin:10px 0 14px;padding:13px 15px;border:1px solid #d99a5266;border-radius:12px;background:#d99a5212;color:inherit"><b style="color:#e3ad65">⚠ Atenção à impressão automática</b><p id="menuxPrintWarningText" style="margin:6px 0 0;font-size:13px;overflow-wrap:anywhere"></p><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:9px"><button type="button" class="btn" id="menuxPrintWarningRetry">Verificar conexão</button><button type="button" class="btn" id="menuxPrintWarningOpen">Configurar impressão</button><button type="button" class="btn" id="menuxPrintWarningAck" hidden>Já conferi os pedidos</button></div></div><div class="card" id="menuxMainOrders"><div class="muted small">Carregando pedidos online...</div></div><div class="card" id="menuxReviewInvites" style="margin-top:14px;display:block"><h3 style="margin:0 0 10px">⭐ Solicitar avaliações de pedidos concluídos</h3><p class="muted small">Sem alterar os cartões dos pedidos. Abra o WhatsApp individualmente apenas para clientes que autorizaram esse contato. Nenhuma mensagem é enviada automaticamente.</p><div id="menuxReviewReminder" class="muted small" style="margin-top:10px" aria-live="polite"></div><div id="menuxReviewInvitesList" style="margin-top:12px"></div></div><div id="ordersList" hidden aria-hidden="true"></div></section>
 <section class="page" id="menu"><div class="row between"><h2>Cardápio</h2><button class="btn primary" id="newProduct">＋ Novo produto</button></div><div class="card" style="overflow-x:auto"><table class="table"><thead><tr><th>PRODUTO</th><th>PREÇO</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody id="productsBody"></tbody></table></div><div class="card" id="productEditor" hidden style="margin-top:15px"><h2 id="productEditorTitle">Novo produto</h2><form id="productForm"><input type="hidden" name="id"><div class="formgrid"><div class="formgroup"><label>Nome *</label><input name="name" required maxlength="150"></div><div class="formgroup"><label>Preço (R$) *</label><input name="price" type="number" min="0" step="0.01" required></div><div class="formgroup"><label>Categoria</label><input name="category" list="menuxCategorySuggestions" autocomplete="off" placeholder="Selecione uma categoria ou digite uma nova" maxlength="100"><datalist id="menuxCategorySuggestions"></datalist><small class="muted">Escolha uma categoria já cadastrada ou digite uma nova.</small></div><div class="formgroup"><label>Foto do produto</label><input type="file" id="productImageFile" accept="image/jpeg,image/png,image/webp" class="field"><small class="muted">Até 5 MB. O envio acontece ao salvar o produto.</small><label>Ou URL pública da imagem (https://)</label><input name="image_url" type="url"></div><div class="formgroup"><label>Descrição</label><textarea name="description" class="field" style="width:100%;min-height:80px"></textarea></div><div class="formgroup"><label>Disponibilidade</label><select name="active"><option value="true">Disponível</option><option value="false">Pausado</option></select></div></div><div class="row" style="margin-top:16px"><button class="btn primary" type="submit">Salvar produto</button><button class="btn" type="button" id="cancelProduct">Cancelar</button></div></form></div><section class="card menux-variants-manager" id="menuxVariantsManager" hidden style="margin-top:15px">
 <div class="row between" style="flex-wrap:wrap"><div><h2 id="menuxVariantsTitle">Variações do produto</h2><p class="muted small">Opcional: use M, G, P, 500 ml, ou qualquer nome. Se não cadastrar variações, o produto continua com preço único.</p></div><button type="button" class="btn" id="menuxVariantsClose">Fechar</button></div>
 <div id="menuxVariantsRows"></div>
@@ -2197,11 +2197,13 @@ let busy=false;
 let known=new Set();
 let storeId='';
 let initialized=false;
+let printHealthError='',printFailures=new Map(),healthBusy=false,lastHealth=0,healthGeneration=0;
+function renderPrintWarning(){const box=el('menuxPrintWarning');const failures=[...printFailures.values()];box.hidden=!enabled||(!printHealthError&&!failures.length);el('menuxPrintWarningText').textContent=[printHealthError,...failures.slice(0,4),failures.length>4?'Há mais pedidos para conferir.':''].filter(Boolean).join(' • ');el('menuxPrintWarningAck').hidden=!failures.length;}
 function storeKey(id,suffix){return key+String(id)+'_'+suffix}
 function say(t,isError=false){if(status){status.textContent=t;status.style.color=isError?'#ffaaa3':'#8ed7aa'}}
 function loadPrefs(id){
  if(!id||storeId===id)return;
- storeId=id;
+ storeId=id;healthGeneration++;healthBusy=false;lastHealth=0;printHealthError='';printFailures=new Map();
  try{
    tokenInput.value=localStorage.getItem(storeKey(id,'token'))||'';
    const savedPrinter=localStorage.getItem(storeKey(id,'printer'))||'';
@@ -2211,7 +2213,7 @@ function loadPrefs(id){
    known=new Set(JSON.parse(localStorage.getItem(storeKey(id,'seen'))||'[]'));
    initialized=localStorage.getItem(storeKey(id,'initialized'))==='true';
  }catch(err){enabled=false;known=new Set();initialized=false;}
- say(enabled?'Ativada. Aguardando novos pedidos e conexao com o programa Windows.':'Desativada.');
+ say(enabled?'Ativada. Aguardando novos pedidos e conexao com o programa Windows.':'Desativada.');renderPrintWarning();
 }
 function keepSeen(){
  try{localStorage.setItem(storeKey(storeId,'seen'),JSON.stringify([...known].slice(-1500)))}catch{}
@@ -2233,6 +2235,24 @@ async function agent(path,payload,ms=4500){
    throw e;
  }finally{clearTimeout(tm)}
 }
+async function checkPrintHealth(force=false){
+ if(!enabled||healthBusy||busy||(!force&&Date.now()-lastHealth<30000))return;
+ const generation=healthGeneration,selectedPrinter=printer.value;healthBusy=true;lastHealth=Date.now();
+ try{
+  if(!tokenInput.value.trim())throw Error('Chave do MENUX Print não informada.');
+  if(!selectedPrinter)throw Error('Selecione uma impressora na configuração.');
+  const data=await agent('/printers',null,18000);
+  if(!Array.isArray(data.printers)||!data.printers.includes(selectedPrinter))throw Error('A impressora selecionada não foi encontrada no Windows.');
+  if(data.printer_status&&Object.prototype.hasOwnProperty.call(data.printer_status,selectedPrinter)){
+   const detail=data.printer_status[selectedPrinter];if(detail?.warning)throw Error(detail.warning);
+  }
+  if(generation===healthGeneration){printHealthError='';renderPrintWarning()}
+ }catch(e){if(generation===healthGeneration){printHealthError=e.message;renderPrintWarning()}}
+ finally{if(generation===healthGeneration)healthBusy=false}
+}
+el('menuxPrintWarningRetry').onclick=()=>{lastHealth=0;void checkPrintHealth(true)};
+el('menuxPrintWarningOpen').onclick=()=>{const section=el('menuxAutoPrintSettings')?.closest('.page');if(section)document.querySelector('[data-page="'+section.id+'"]')?.click()};
+el('menuxPrintWarningAck').onclick=()=>{if(confirm('Confirma que já verificou as comandas com falha?')){printFailures.clear();renderPrintWarning()}};
 async function connect(){
  const typed=tokenInput.value.trim();
  const id=typeof restaurant!=='undefined'&&restaurant?.id;
@@ -2279,11 +2299,11 @@ el('menuxAutoPrintEnable').addEventListener('click',async()=>{
    localStorage.setItem(storeKey(id,'token'),tokenInput.value.trim());
    localStorage.setItem(storeKey(id,'printer'),printer.value);
    localStorage.setItem(storeKey(id,'on'),'true');
-   say('Impressão automática ATIVA. Novos pedidos serão enviados ao driver Windows enquanto este painel estiver aberto.');
+   say('Impressão automática ATIVA. Novos pedidos serão enviados ao driver Windows enquanto este painel estiver aberto.');lastHealth=0;void checkPrintHealth(true);renderPrintWarning();
  }catch(e){say(e.message,true)}
 });
 el('menuxAutoPrintDisable').addEventListener('click',()=>{
- enabled=false;
+ enabled=false;healthGeneration++;healthBusy=false;printHealthError='';printFailures.clear();renderPrintWarning();
  if(storeId)localStorage.setItem(storeKey(storeId,'on'),'false');
  say('Impressão automática desativada.');
 });
@@ -2305,10 +2325,12 @@ window.menuxAutoPrintPoll=async(orders,items,rest)=>{
    keepSeen();
    return;
  }
- if(!enabled||busy||!printer.value||!tokenInput.value)return;
+ if(!enabled||busy)return;
+ if(!printer.value||!tokenInput.value){void checkPrintHealth();return;}
  // Nunca imprime pedido cancelado ou já em preparação; impressão é no recebimento.
  const fresh=orders.filter(o=>o.status==='pending'&&!known.has(o.id));
- if(!fresh.length)return;
+ if(!fresh.length){void checkPrintHealth();return;}
+ if(healthBusy)return;
  busy=true;
  try{
    for(const order of fresh.slice().reverse()){
@@ -2318,14 +2340,14 @@ window.menuxAutoPrintPoll=async(orders,items,rest)=>{
        const data=await agent('/print',{
          printer:printer.value,width:el('menuxPrintWidth')?.value==='A4'?'A4':(el('menuxPrintWidth')?.value==='58'?58:80),
          order:{...order,store_name:rest.name},items:its
-       },11000);
-       known.add(order.id);keepSeen();
+       },65000);
+       known.add(order.id);keepSeen();printFailures.delete(order.id);renderPrintWarning();
        if(data.status==='ja_enviado_anteriormente'){
          say('Pedido já havia sido encaminhado ao driver anteriormente. Para testar novamente, use Testar impressão.');
          continue;
        }
        say('🖨️ Comanda '+(order.daily_number?'#'+String(order.daily_number).padStart(3,'0'):'')+' aceita pelo driver de impressão (não é confirmação de papel impresso).');
-     }catch(e){say('⚠️ Pedido novo sem impressão: '+e.message+' Use Imprimir na Central de Pedidos.',true);break;}
+     }catch(e){const msg='Pedido '+(order.daily_number?'#'+String(order.daily_number).padStart(3,'0'):'')+' sem confirmação de envio: '+e.message+' Confira a fila do Windows antes de imprimir manualmente.';printFailures.set(order.id,msg);renderPrintWarning();say(msg,true);break;}
    }
  }finally{busy=false}
 };
