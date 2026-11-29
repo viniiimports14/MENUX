@@ -656,7 +656,7 @@
  <a class="btn primary" href="./MENUX_Print_Windows_AutoInicio.zip" download="MENUX_Print_Windows_AutoInicio.zip" style="text-decoration:none">⬇ Baixar MENUX Print</a>
 </div>
 <div class="formgrid">
- <div class="formgroup"><label>Chave do Impressor MENUX (da instalação inicial)</label><input id="menuxAutoPrintToken" type="password" autocomplete="off" placeholder="Cole a chave gerada no Windows"></div>
+ <div class="formgroup"><label>Chave do Impressor MENUX (da instalação inicial)</label><input id="menuxAutoPrintToken" type="password" autocomplete="off" placeholder="Cole a chave gerada no Windows"><button type="button" class="btn" id="menuxPrintShowKey" style="margin-top:6px">Mostrar chave</button><p class="muted small">Use a chave do programa instalado neste computador. Não compartilhe essa chave.</p></div>
  <div class="formgroup"><label>Impressora instalada no Windows</label><select class="field" id="menuxAutoPrintPrinter" style="width:100%"><option value="">Conecte ao impressor para listar</option></select></div>
 </div>
 <div class="row" style="flex-wrap:wrap;margin-top:14px">
@@ -2191,6 +2191,7 @@ const key='menux_winprint_';
 const status=el('menuxAutoPrintStatus');
 const printer=el('menuxAutoPrintPrinter');
 const tokenInput=el('menuxAutoPrintToken');
+el('menuxPrintShowKey').onclick=()=>{const show=tokenInput.type==='password';tokenInput.type=show?'text':'password';el('menuxPrintShowKey').textContent=show?'Ocultar chave':'Mostrar chave'};
 let enabled=false;
 let busy=false;
 let known=new Set();
@@ -2228,23 +2229,26 @@ async function agent(path,payload,ms=4500){
    return data;
  }catch(e){
    if(e.name==='AbortError')throw new Error('O impressor local demorou para responder.');
-   if(e instanceof TypeError)throw new Error('Não conectou ao Impressor MENUX. Confirme que o programa está aberto no mesmo Windows e o navegador permite acesso local.');
+   if(e instanceof TypeError)throw new Error('Não conectou ao MENUX Print. No mesmo Windows, confirme que o programa está em execução, permita acesso à rede local nas configurações do site e tente novamente. Para verificar se o serviço responde, abra http://127.0.0.1:18774 em outra aba.');
    throw e;
  }finally{clearTimeout(tm)}
 }
 async function connect(){
+ const typed=tokenInput.value.trim();
  const id=typeof restaurant!=='undefined'&&restaurant?.id;
- if(!id){say('Entre no painel de uma loja antes de conectar.',true);return}
- loadPrefs(id);
- if(!tokenInput.value.trim()){say('Cole a chave da configuração inicial do MENUX Print.',true);return}
+ if(!id)throw new Error('Entre no painel de uma loja antes de conectar.');
+ loadPrefs(id);if(typed)tokenInput.value=typed;
+ if(!tokenInput.value.trim())throw new Error('Cole a chave da configuração inicial do MENUX Print.');
  say('Conectando à impressora local...');
  const data=await agent('/printers');
+ if(!Array.isArray(data.printers))throw new Error('O programa Windows não retornou uma lista de impressoras válida.');
+ try{localStorage.setItem(storeKey(id,'token'),tokenInput.value.trim())}catch{}
  const old=printer.value||localStorage.getItem(storeKey(id,'printer'))||'';
  printer.textContent='';
  printer.add(new Option('Selecione uma impressora',''));
  for(const name of data.printers){printer.add(new Option(name,name))}
  if([...printer.options].some(o=>o.value===old))printer.value=old;
- say(data.printers.length?'Conectado! Escolha sua impressora.':'Nenhuma impressora foi encontrada no Windows.',!data.printers.length);
+ say(data.printers.length?'Conectado! Escolha sua impressora.':'Nenhuma impressora foi encontrada no Windows.',!data.printers.length);return data.printers.length>0;
 }
 el('menuxAutoPrintConnect').addEventListener('click',()=>connect().catch(e=>say(e.message,true)));
 el('menuxPrintTestA4').addEventListener('click',async()=>{
@@ -2265,9 +2269,8 @@ el('menuxPrintTestA4').addEventListener('click',async()=>{
 el('menuxAutoPrintEnable').addEventListener('click',async()=>{
  const id=typeof restaurant!=='undefined'&&restaurant?.id;
  if(!id){say('Aguarde o carregamento da loja.',true);return}
- loadPrefs(id);
  try{
-   await connect();
+   if(!await connect())throw new Error('Nenhuma impressora disponível para ativar.');
    if(!printer.value)throw new Error('Selecione uma impressora Windows.');
    if(!window.__menuxAutoPrintLastOrders){await refreshMenuxOrders().catch(()=>{});}
    const current=window.__menuxAutoPrintLastOrders||[];
