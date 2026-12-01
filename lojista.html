@@ -606,8 +606,8 @@
   </div>
   <div class="menux-store-image-grid">
     <div class="menux-store-image-box">
-      <label>Foto de capa</label><p class="muted small menux-image-guide">Tamanho recomendado: <strong>1920 × 600 px</strong> (horizontal). Mantenha textos e elementos importantes no centro, pois a capa pode ser recortada conforme a tela.</p>
-      <div class="menux-store-image-preview menux-cover-preview">
+      <label>Foto de capa</label><p class="muted small menux-image-guide">Tamanho recomendado: <strong>1500 × 500 px</strong> (horizontal, 3:1). Escolha abaixo como a imagem será exibida.</p>
+      <label for="menuxCoverFit" class="muted small">Enquadramento da capa</label><select id="menuxCoverFit" name="cover_fit" class="field" style="margin:6px 0 8px;max-width:100%"><option value="cover">Preencher espaço (pode recortar)</option><option value="contain">Exibir imagem inteira (sem cortes)</option></select><p id="menuxCoverFitHint" class="muted small" style="margin:0 0 10px"></p><div class="menux-store-image-preview menux-cover-preview">
         <img id="menuxCoverPreview" alt="Prévia da foto de capa" hidden>
         <span id="menuxCoverPlaceholder" class="muted small">Sem foto de capa</span>
       </div>
@@ -1174,6 +1174,8 @@ function menuxSetImagePreview(kind,url){
  if(url){img.src=url;img.hidden=false;msg.hidden=true;}
  else {img.removeAttribute('src');img.hidden=true;msg.hidden=false;}
 }
+function menuxCoverFitPreview(){const mode=$('menuxCoverFit').value;const img=$('menuxCoverPreview');img.style.objectFit=mode==='contain'?'contain':'cover';$('menuxCoverFitHint').textContent=mode==='contain'?'Preserva toda a arte, com espaço nas laterais quando necessário.':'Preenche toda a largura; mantenha elementos importantes no centro.';}
+$('menuxCoverFit').addEventListener('change',menuxCoverFitPreview);
 function menuxImageRefresh(kind){
  const state=menuxImageChanges[kind];
  const field=kind==='cover'?'cover_url':'logo_url';
@@ -1213,6 +1215,7 @@ async function loadStorefront(){
    f.elements[key].value=storefrontSettings[key]||({background_color:'#F6F3EF',card_color:'#FFFFFF',text_color:'#29252A'}[key]);
  }
  $('themePreset').value=storefrontSettings.color_theme||'light';
+ $('menuxCoverFit').value=storefrontSettings.cover_fit==='contain'?'contain':'cover';menuxCoverFitPreview();
  const c=$('menuxStoreContactForm');
  if(c){for(const key of ['whatsapp','instagram','address_zip','address_street','address_number','address_neighborhood','address_complement','address_city','address_state']){
    if(c.elements[key])c.elements[key].value=storefrontSettings[key]||'';
@@ -1227,6 +1230,7 @@ $('storefrontForm').addEventListener('submit',async e=>{
  for(const key of ['template','primary_color','description'])d[key]=e.target.elements[key]?.value||null;
  d.description=d.description?.trim()||null;
  d.color_theme=e.target.elements.color_theme.value;
+ d.cover_fit=e.target.elements.cover_fit.value==='contain'?'contain':'cover';
  for(const key of ['background_color','card_color','text_color'])d[key]=e.target.elements[key].value;
  try{
   for(const [kind,fileId,field,folder] of [
