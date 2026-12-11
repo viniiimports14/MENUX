@@ -429,7 +429,7 @@
 </div><div id="feedback" role="status" aria-live="polite"></div>
 <section class="page active" id="overview"><div id="menuxSubscriptionAlert" hidden role="status" aria-live="polite"></div><div class="row between premium-intro"><div class="muted">Acompanhe o desempenho da sua loja em tempo real.</div><select id="period" class="field"><option value="today">Hoje</option><option value="7">Últimos 7 dias</option><option value="month">Este mês</option><option value="year">Este ano</option></select></div><div class="premium-dashboard"><div class="premium-primary"><div class="grid stats"><div class="card premium-kpi"><svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 4 16 4 16 0V5M4 12v7c0 4 16 4 16 0v-7"/></svg><div><div class="statlabel">Faturamento concluído</div><div class="statvalue" id="revenue">R$ 0,00</div><small id="premiumDelta_revenue" class="premium-delta">—</small></div></div><div class="card premium-kpi"><svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3l3 13h12l3-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg><div><div class="statlabel">Pedidos recebidos</div><div class="statvalue" id="orderCount">0</div><small id="premiumDelta_orderCount" class="premium-delta">—</small></div></div><div class="card premium-kpi"><svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><div><div class="statlabel">Em andamento</div><div class="statvalue" id="inProgress">0</div><small id="premiumDelta_inProgress" class="premium-delta">—</small></div></div><div class="card premium-kpi"><svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM12 5v3m0 3v2m0 3v3"/></svg><div><div class="statlabel">Ticket médio</div><div class="statvalue" id="ticket">R$ 0,00</div><small id="premiumDelta_ticket" class="premium-delta">—</small></div></div></div><div class="premium-charts"><article class="card premium-sales"><div class="row between premium-chart-head"><h2>▥ Faturamento por horário</h2><div class="premium-tabs"><button type="button" id="premiumRevenueTab" aria-pressed="true">Faturamento</button><button type="button" id="premiumOrdersTab" aria-pressed="false">Pedidos</button></div></div><div class="chart" id="hourChart"></div></article><article class="card menux-payment-card" data-payment-card="overview"><div class="row between menux-payment-head"><h2>◉ Formas de pagamento</h2><select class="field" data-pay-period aria-label="Período das formas de pagamento"><option value="today">Diário</option><option value="7">Últimos 7 dias</option><option value="15">Últimos 15 dias</option><option value="month">Mensal</option><option value="custom">Personalizado</option></select></div><div class="menux-pay-dates" data-pay-dates hidden><label>De <input type="date" data-pay-start></label><label>Até <input type="date" data-pay-end></label><button class="btn" type="button" data-pay-apply>Consultar</button></div><div class="menux-pay-body" data-pay-body><span class="muted">Carregando…</span></div><p class="muted small" data-pay-status role="status"></p></article></div><div class="card menux-growth-panel" style="margin-top:15px" aria-labelledby="menuxGrowthTitle">
   <div class="row between" style="align-items:center;gap:12px;flex-wrap:wrap">
-    <div><h2 id="menuxGrowthTitle">✦ Dicas de hoje</h2><p class="muted small" style="margin-top:6px">Uma recomendação por dia para sua loja, baseada nos pedidos dos últimos 28 dias. As sugestões não garantem resultados.</p></div>
+    <div><h2 id="menuxGrowthTitle">✦ Dicas de hoje</h2><p class="muted small" style="margin-top:6px">Uma missão diária baseada nos dados reais da sua loja nos últimos 28 dias completos: vendas, custos registrados e avaliações. Sem dados suficientes, indicamos o que falta acompanhar.</p></div>
     <span class="menux-growth-tag">MENUX Intelligence</span>
   </div>
   <div id="menuxGrowthTips" class="menux-growth-grid" aria-live="polite"><p class="muted">Carregando sugestões…</p></div><div id="menuxReviewInsights" style="margin-top:14px" aria-live="polite"></div>
@@ -862,9 +862,9 @@ async function menuxRenderReviewInsights(){
  const request=++menuxReviewInsightsRequest,id=restaurant.id;
  root.textContent='Analisando avaliações recentes...';
  try{
-  const since=new Date(Date.now()-90*86400000).toISOString();
+  const since=new Date(Date.parse(menuxDailyDay(new Date())+'T00:00:00-03:00')-28*86400000).toISOString();
   const {data,error}=await sb.from('menux_store_reviews').select('rating,comment,created_at')
-   .eq('restaurant_id',id).gte('created_at',since).order('created_at',{ascending:false}).limit(200);
+   .eq('restaurant_id',id).gte('created_at',since).lt('created_at',menuxDailyDay(new Date())+'T00:00:00-03:00').order('created_at',{ascending:false}).limit(200);
   if(error)throw error;
   if(request!==menuxReviewInsightsRequest||restaurant?.id!==id)return;
   const reviews=data||[];
@@ -892,7 +892,7 @@ async function menuxRenderReviewInsights(){
   }else{
    advice='Ainda há poucas avaliações para identificar tendências. Incentive feedback honesto após pedidos concluídos e acompanhe os comentários recebidos.';
   }
-  root.innerHTML='<div style="border-top:1px solid var(--line);padding-top:14px"><h3 style="margin:0 0 8px">⭐ O que seus clientes estão dizendo</h3><p class="muted small">'+reviews.length+' avaliação(ões) nos últimos 90 dias'+(reviews.length?' · média '+avg.toFixed(1).replace('.',',')+'/5':'')+'.</p><p>'+esc(advice)+'</p><button type="button" class="btn" id="menuxReviewInsightsOpen">Ver avaliações</button></div>';
+  root.innerHTML='<div style="border-top:1px solid var(--line);padding-top:14px"><h3 style="margin:0 0 8px">⭐ O que seus clientes estão dizendo</h3><p class="muted small">'+reviews.length+' avaliação(ões) nos últimos 28 dias'+(reviews.length?' · média '+avg.toFixed(1).replace('.',',')+'/5':'')+'.</p><p>'+esc(advice)+'</p><button type="button" class="btn" id="menuxReviewInsightsOpen">Ver avaliações</button></div>';
   root.querySelector('#menuxReviewInsightsOpen').addEventListener('click',()=>showPage('reviews'));
  }catch(e){
   if(request!==menuxReviewInsightsRequest)return;
@@ -908,20 +908,58 @@ async function menuxRenderDailyTip(){
   const cacheKey=id+'|'+today;
   if(menuxDailyTipCacheKey===cacheKey)return;
   const request=++menuxDailyTipRequest;
-  const startDate=new Date();startDate.setUTCDate(startDate.getUTCDate()-28);
-  const start=menuxDailyDay(startDate);
+  const start=menuxDailyDay(new Date(Date.parse(today+'T12:00:00-03:00')-28*86400000));
   try{
-    const {data,error}=await sb.from('menux_checkout_orders')
-      .select('id,created_at,status,total')
-      .eq('restaurant_id',id).gte('created_at',start+'T00:00:00-03:00')
-      .lt('created_at',today+'T00:00:00-03:00')
-      .order('created_at',{ascending:false}).limit(1000);
-    if(error)throw error;
-    if(request!==menuxDailyTipRequest)return;
-    const completed=(data||[]).filter(x=>x.status==='completed');
-    const candidates=[];
+    const from=start+'T00:00:00-03:00',until=today+'T00:00:00-03:00';
+    async function pages(table,columns,filter,key='id'){
+      const out=[];for(let offset=0;;offset+=500){const res=await filter(sb.from(table).select(columns).eq('restaurant_id',id)).order(key).range(offset,offset+499);if(res.error)throw res.error;if(request!==menuxDailyTipRequest||restaurant?.id!==id)throw Error('Loja alterada');out.push(...(res.data||[]));if((res.data||[]).length<500)return out;}
+    }
+    const completed=await pages('menux_checkout_orders','id,created_at,status,total,delivery_fee,customer_phone',q=>q.eq('status','completed').gte('created_at',from).lt('created_at',until));
+    const candidates=[],finance=[];
     const dayIndex=Math.floor(Date.parse(today+'T12:00:00Z')/86400000);
     const pickIndex=Math.abs(dayIndex+Array.from(id).reduce((a,c)=>a+c.charCodeAt(0),0));
+    const add=(list,title,body,detail,priority=0)=>list.push({title,body,detail,priority});
+    const pct=n=>(n*100).toFixed(1).replace('.',',')+'%';
+    const valid=v=>v!=null&&Number.isFinite(Number(v))&&Number(v)>=0;
+    let costUnavailable=false,covered=0;
+    try{
+      const ids=completed.map(o=>o.id),items=[],snaps=[];
+      for(let i=0;i<ids.length;i+=50){const batch=ids.slice(i,i+50);
+        items.push(...await pages('menux_checkout_order_items','id,order_id,product_id,product_name,quantity',q=>q.in('order_id',batch)));
+        snaps.push(...await pages('menux_sale_cost_snapshots','item_id,order_id,fixed_cost,packaging_cost,addon_cost,operational_cost,fee_rate,complete',q=>q.in('order_id',batch),'item_id'));
+      }
+      const sm=new Map(snaps.map(x=>[x.item_id,x])),om=new Map(),products=new Map(),rows=[];
+      for(const x of items){if(!om.has(x.order_id))om.set(x.order_id,[]);om.get(x.order_id).push(x);}
+      for(const o of completed){const list=om.get(o.id)||[],ss=list.map(x=>sm.get(x.id));if(!list.length||ss.some(x=>!x?.complete||!['fixed_cost','packaging_cost','addon_cost'].every(k=>valid(x[k])))||!valid(o.total)||!valid(o.delivery_fee??0))continue;
+        const revenue=Number(o.total)-Number(o.delivery_fee||0);if(revenue<=0)continue;
+        const sum=k=>ss.reduce((a,x)=>a+Number(x[k]),0);
+        const gross=revenue-sum('fixed_cost')-sum('packaging_cost')-sum('addon_cost');
+        const rate=Number(ss[0].fee_rate),net=ss.every(x=>valid(x.operational_cost)&&valid(x.fee_rate)&&Number(x.fee_rate)===rate)&&rate<=1?gross-sum('operational_cost')-Number(o.total)*rate:null;
+        rows.push({revenue,gross,net});covered++;
+        const keys=new Set(list.map(x=>x.product_id||x.product_name));if(keys.size!==1||!list[0].product_name)continue;
+        const key=[...keys][0],qty=list.reduce((a,x)=>a+Number(x.quantity||0),0);if(!(qty>0))continue;
+        const p=products.get(key)||{name:list[0].product_name,qty:0,n:0,revenue:0,gross:0};p.qty+=qty;p.n++;p.revenue+=revenue;p.gross+=gross;products.set(key,p);
+      }
+      const scope=covered+' de '+completed.length+' pedidos concluídos com custos completos nos últimos 28 dias.';
+      if(rows.length>=3){const rev=rows.reduce((a,x)=>a+x.revenue,0),gross=rows.reduce((a,x)=>a+x.gross,0),net=rows.every(x=>x.net!==null)?rows.reduce((a,x)=>a+x.net,0):null;
+        if(gross<0||net!==null&&net<0)add(finance,'💡 Venda com estratégia, não no prejuízo','Nos pedidos com custos completos, '+(gross<0?'o resultado bruto foi '+brl(gross):'o resultado líquido estimado foi '+brl(net))+'. Antes de mexer no preço, revise desperdício, porções, compras e adicionais. Priorize recuperar a rentabilidade sem afastar clientes.','COMO MEDIR: compare a sobra por pedido nas próximas vendas. '+scope,3);
+        else add(finance,'💰 Faturar é diferente de lucrar','Os pedidos com custos completos geraram '+brl(rev)+' em receita sem entrega e '+brl(gross)+' de lucro bruto'+(net===null?'':', com líquido estimado de '+brl(net))+'. Experimente oferecer complementos úteis com custo conhecido, sem desconto automático.','COMO MEDIR: compare a sobra e o ticket por pedido. '+scope,1);
+      }
+      const ps=[...products.values()].filter(x=>x.n>=3&&x.revenue>0).map(x=>({...x,margin:x.gross/x.revenue}));
+      const best=ps.slice().sort((a,b)=>b.margin-a.margin)[0],popular=ps.slice().sort((a,b)=>b.qty-a.qty)[0];
+      if(best&&popular&&best!==popular&&best.margin>0&&best.margin-popular.margin>=.10)add(finance,'🎯 Use o campeão de vendas para abrir novas oportunidades','Nos pedidos de um único produto com custos completos, '+popular.name+' teve '+popular.qty+' unidades e margem bruta de '+pct(popular.margin)+', enquanto '+best.name+' teve '+pct(best.margin)+'. Mantenha o produto atrativo e teste divulgar também '+best.name+'; não aumente o preço só pela diferença de margem.','COMO MEDIR: acompanhe unidades, margem e retorno total. Comparação apenas de pedidos com um tipo de produto; inclui adicionais registrados. '+scope,2);
+      const low=ps.filter(x=>x.margin<0).sort((a,b)=>a.margin-b.margin)[0];
+      if(low)add(finance,'⚠️ Recupere o resultado antes de fazer promoção',low.name+' apresentou margem bruta de '+pct(low.margin)+' em '+low.n+' pedidos de um único produto com custos completos. Confira rendimento, desperdício, embalagem e adicionais; teste melhorias antes de decidir qualquer reajuste.','COMO MEDIR: compare a margem das próximas vendas. '+scope,3);
+      const profile=await sb.from('menux_cost_profiles').select('config').eq('restaurant_id',id).maybeSingle();if(profile.error)throw profile.error;
+      const history=Array.isArray(profile.data?.config?.history)?profile.data.config.history:[];
+      const units={kg:['g',1000],g:['g',1],l:['ml',1000],ml:['ml',1],un:['un',1]},groups=new Map();
+      for(const x of history){const ts=Date.parse(x.date),u=units[x.unit],qty=Number(x.qty)-Number(x.lossQty||0);if(!x.supply||!u||!(ts>=Date.parse(from)&&ts<Date.parse(until))||!valid(x.price)||!(qty>0))continue;const key=x.supply+'|'+u[0];if(!groups.has(key))groups.set(key,[]);groups.get(key).push({name:x.name,ts,price:Number(x.price)/(qty*u[1])});}
+      const changes=[];for(const arr of groups.values()){arr.sort((a,b)=>b.ts-a.ts);if(arr.length>=2&&arr[1].price>0&&arr[0].ts>arr[1].ts){const change=arr[0].price/arr[1].price-1;if(change>=.10)changes.push({...arr[0],change});}}
+      changes.sort((a,b)=>b.change-a.change);if(changes.length){const x=changes[0];add(finance,'🛒 Negocie melhor antes de cobrar mais',x.name+' ficou '+pct(x.change)+' mais caro por unidade aproveitável entre as duas compras mais recentes dentro do período. Compare fornecedores, rendimento e perdas; preserve qualidade e preço ao cliente quando viável.','COMO MEDIR: compare o custo por unidade aproveitável na próxima compra.',2);}
+    }catch(e){costUnavailable=true;console.warn('MENUX Intelligence: custos indisponíveis',e);}
+    const phones=new Map();for(const o of completed){const p=String(o.customer_phone||'').replace(/\D/g,'');if(p.length<10)continue;phones.set(p,(phones.get(p)||0)+1);}
+    const returning=[...phones.values()].filter(n=>n>=2).length;
+    if(phones.size>=5)add(candidates,'🤝 Transforme compradores em clientes recorrentes',returning+' de '+phones.size+' clientes identificados pelo telefone fizeram pelo menos dois pedidos concluídos nos últimos 28 dias. Teste um convite de retorno para quem autorizou contato, destacando novidades ou qualidade, sem desconto obrigatório.','COMO MEDIR: acompanhe a quantidade de clientes que voltam nos próximos 28 dias.');
     if(completed.length>=12){
       // Indicadores com amostra mínima, sem estimar lucro ou prometer resultados.
       const totals=completed.map(o=>Number(o.total)).filter(n=>Number.isFinite(n)&&n>0);
@@ -975,7 +1013,7 @@ async function menuxRenderDailyTip(){
       }
       const ranked=Object.values(counts).sort((a,b)=>b.qty-a.qty);
       if(ranked.length>=2&&ranked[0].qty>=4){
-        candidates.push({title:'⭐ Divulgue um produto com boa saída',body:'“'+ranked[0].name+'” teve '+ranked[0].qty+' unidade(s) nos pedidos concluídos dos últimos 28 dias. Experimente destacá-lo em um Stories e incluir o link do cardápio.',detail:'Dados de volume, não de margem de lucro ou estoque.'});
+        candidates.push({title:'⭐ Divulgue um produto com boa saída',body:'“'+ranked[0].name+'” teve '+ranked[0].qty+' unidade(s) nos pedidos concluídos dos últimos 28 dias. Experimente destacá-lo em um Stories e incluir o link do cardápio, após conferir disponibilidade e margem.',detail:'Dados de volume, não de margem de lucro ou estoque.'});
       }
       // Produtos menos vendidos só são citados quando tiveram ao menos uma venda.
       if(ranked.length>=3&&ranked[0].qty>=6){
@@ -985,25 +1023,17 @@ async function menuxRenderDailyTip(){
         }
       }
     }
-    // A recomendação diária é estável durante o dia, mesmo com o período da Visão geral alterado.
-    const evergreen=[
-      {title:'🎯 Pare de vender só o produto: venda a solução',body:'MISSÃO DE HOJE: escolha um produto e escreva na descrição para quem ele é ideal e o que vem incluído. Depois, mostre a escolha em um vídeo curto com preço e link do cardápio. Cliente que entende o que recebe decide com mais confiança.',detail:'COMO MEDIR: compare os pedidos desse produto nos próximos 7 dias com os 7 dias anteriores. Evite prometer benefícios que não pode comprovar.'},
-      {title:'📲 Transforme visualização em pedido',body:'MISSÃO DE HOJE: publique uma foto real de um produto disponível, informe preço, horário de atendimento e coloque o link direto do cardápio. Termine com uma chamada clara: “Escolha o seu e peça pelo link”. Responda dúvidas rapidamente.',detail:'COMO MEDIR: anote os pedidos recebidos após a publicação e repita o formato que funcionar. Não confunda visualizações com vendas.'},
-      {title:'🤝 Cliente satisfeito é sua melhor divulgação',body:'MISSÃO DE HOJE: revise os últimos atendimentos e identifique uma dúvida ou reclamação recorrente. Corrija a descrição, o tempo informado ou a embalagem antes de investir em divulgação. Depois, convide clientes satisfeitos a avaliar a experiência, sem oferecer recompensa por elogio.',detail:'COMO MEDIR: acompanhe se diminuem as dúvidas, cancelamentos e reclamações nas próximas semanas.'},
-      {title:'💰 Venda mais sem destruir sua margem',body:'MISSÃO DE HOJE: escolha um item principal e um acompanhamento que realmente combine. Mostre os dois juntos no cardápio ou nas redes, com preços transparentes. Antes de oferecer desconto, confira se os custos permitem.',detail:'COMO MEDIR: compare quantos pedidos incluem o acompanhamento e o valor médio dos pedidos. Mais faturamento não significa necessariamente mais lucro.'},
-      {title:'⚡ Faça o básico melhor que a concorrência',body:'MISSÃO DE HOJE: abra seu cardápio como se fosse um cliente novo. Encontre um produto, confira foto, preço, adicionais, taxa de entrega e horário. Corrija imediatamente qualquer informação confusa. Cada obstáculo na compra é uma oportunidade de melhoria.',detail:'COMO MEDIR: observe dúvidas frequentes e pedidos não concluídos quando houver dados disponíveis; não presuma a causa sem evidência.'},
-      {title:'🔁 Crie um motivo verdadeiro para o cliente voltar',body:'MISSÃO DE HOJE: escolha uma novidade, combinação ou melhoria real e apresente aos clientes que aceitaram receber comunicações. Mostre o benefício com clareza e evite urgência falsa ou descontos sem margem.',detail:'COMO MEDIR: acompanhe a recompra ao longo das semanas. Respeite a preferência de contato de cada cliente.'},
-      {title:'📸 Mostre o que o cliente realmente vai receber',body:'MISSÃO DE HOJE: fotografe um pedido real, com boa iluminação e apresentação fiel. Publique o que está incluso, o preço e o prazo estimado. Uma expectativa correta ajuda a evitar frustração e reclamações.',detail:'COMO MEDIR: acompanhe dúvidas sobre tamanho, adicionais e apresentação do produto.'}
-    ];
-    // Intercala orientações estratégicas com achados dos dados, evitando repetir só métricas.
-    const list=candidates.length&&pickIndex%3!==0?candidates:evergreen;
-    const chosen=list[pickIndex%list.length];
+    if(completed.length&&covered<completed.length&&!costUnavailable)add(finance,'📋 Conheça o retorno de cada venda','Apenas '+covered+' de '+completed.length+' pedidos concluídos nos últimos 28 dias têm custos históricos completos. Configure ingredientes, embalagens e adicionais para conhecer o retorno das próximas vendas.','COMO MEDIR: acompanhe a cobertura dos custos em Análises completas; não estimamos margem de pedidos incompletos.',covered===0?2:0);
+    if(request!==menuxDailyTipRequest||restaurant?.id!==id)return;
+    const urgent=finance.filter(x=>x.priority===3);
+    const list=urgent.length?urgent:[...finance,...candidates];
+    const chosen=list.length?list[pickIndex%list.length]:{title:'📊 Prepare a base para decisões reais',body:'Sua loja registrou '+completed.length+' pedido(s) concluído(s) nos últimos 28 dias. Ainda não há evidência suficiente para indicar produtos, promoções ou horários específicos.'+(costUnavailable?' Não foi possível consultar os custos nesta atualização.':''),detail:'MISSÃO: registre as próximas vendas e mantenha os custos completos. As recomendações serão liberadas conforme houver dados suficientes.'};
     menuxShowDailyTip(chosen.title,chosen.body,chosen.detail);
     menuxDailyTipCacheKey=cacheKey;
   }catch(err){
     if(request!==menuxDailyTipRequest)return;
     console.warn('MENUX: dica diária não pôde consultar dados',err);
-    menuxShowDailyTip('💡 Mantenha seu cardápio atualizado', 'Revise os itens disponíveis, as fotos e os horários de funcionamento para facilitar novos pedidos.', 'Dica geral: não foi possível analisar os pedidos neste momento.');
+    if(restaurant?.id===id)menuxShowDailyTip('Dados temporariamente indisponíveis','Não foi possível consultar os dados reais da loja. Nenhuma recomendação comercial foi gerada.','Tente novamente após atualizar o painel.');
   }
 }
 // MENUX: visão geral baseada nos mesmos pedidos online de Análises completas.
