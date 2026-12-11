@@ -2779,7 +2779,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now(
   <form id="menuxManualForm">
    <div class="menux-manual-fields">
     <div><label for="menuxManualName">Nome do cliente *</label><input id="menuxManualName" maxlength="120" minlength="2" required autocomplete="off"></div>
-    <div><label for="menuxManualPhone">WhatsApp (11 números) *</label><input id="menuxManualPhone" type="tel" inputmode="numeric" pattern="[0-9]{11}" minlength="11" maxlength="11" placeholder="22999999999" required></div>
+    <div><label for="menuxManualPhone">WhatsApp (opcional)</label><input id="menuxManualPhone" type="tel" inputmode="numeric" pattern="[0-9]{11}" minlength="11" maxlength="11" placeholder="22999999999"></div>
     <div><label for="menuxManualFulfillment">Tipo do pedido</label><select id="menuxManualFulfillment"><option value="pickup">Retirada</option><option value="delivery">Entrega</option><option value="table">Mesa</option></select></div>
     <div><label for="menuxManualPayment">Pagamento</label><select id="menuxManualPayment"><option value="pix">PIX</option><option value="cash">Dinheiro</option><option value="credit_card">Cartão de crédito</option><option value="debit_card">Cartão de débito</option></select></div>
     <div class="menux-manual-full" id="menuxManualDelivery" hidden>
