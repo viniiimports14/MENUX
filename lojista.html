@@ -3953,4 +3953,40 @@ const observer=new MutationObserver(()=>window.menuxRefreshPaymentCards());for(c
 :root[data-menux-theme="light"] #overview .premium-primary>.menux-growth-panel h2{color:#805f1c}
 @media(max-width:850px){#overview .premium-lower{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){#overview .premium-primary>.menux-growth-panel{padding:15px}#overview .premium-lower .premium-types-body{gap:14px}#overview .premium-lower .premium-type-legend{font-size:12px;gap:8px}}
+</style><style id="menux-responsive-dashboard-20261211">
+@media screen {
+ #overview .premium-primary {container-type:inline-size;container-name:overview-content}
+ .menux-payment-card {container-type:inline-size;container-name:payment-card}
+ .menux-payment-card .menux-pay-body {display:grid;grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);gap:clamp(12px,4cqi,24px);align-items:center}
+ .menux-payment-card .menux-pay-ring {width:100%;max-width:178px;min-width:0;justify-self:center}
+ .menux-payment-card .menux-pay-legend {width:100%;min-width:0;max-width:460px;justify-self:center}
+ .menux-payment-card .menux-pay-line {grid-template-columns:10px minmax(max-content,1fr) minmax(0,auto);gap:7px}
+ .menux-payment-card .menux-pay-line span {white-space:nowrap;overflow-wrap:normal;word-break:normal}
+ .menux-payment-card .menux-pay-line strong {min-width:0;overflow-wrap:anywhere;word-break:normal;font-variant-numeric:tabular-nums}
+ .menux-payment-card .menux-payment-head select {max-width:100%;min-width:0}
+ .menux-payment-card .menux-pay-ring b {font-size:clamp(12px,5cqi,20px)}
+ @container payment-card (max-width: 340px) {
+  .menux-payment-card .menux-pay-body {grid-template-columns:minmax(0,1fr);gap:16px;padding:12px 0}
+  .menux-payment-card .menux-pay-ring {width:min(145px,85%)}
+  .menux-payment-card .menux-pay-legend {max-width:none}
+ }
+ @container payment-card (min-width:341px) and (max-width:430px) {
+  .menux-payment-card .menux-pay-body {grid-template-columns:minmax(0, .8fr) minmax(0,1.2fr);gap:12px}
+  .menux-payment-card .menux-pay-line {font-size:13px}
+ }
+ @container overview-content (min-width:760px) and (max-width:1190px) {
+  #overview .premium-charts {grid-template-columns:minmax(0,1.65fr) minmax(360px,1fr)}
+ }
+ @container overview-content (max-width:759px) {
+  #overview .premium-charts,#overview .premium-lower {grid-template-columns:minmax(0,1fr)}
+  #overview .premium-primary>.stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+ }
+ @container overview-content (max-width:360px) {
+  #overview .premium-kpi {gap:6px;padding:10px!important;flex-direction:column;min-height:0}
+  #overview .premium-kpi .statlabel {min-height:0}
+  #overview .premium-kpi .statvalue {font-size:20px}
+  #overview .premium-lower .premium-types-body {flex-direction:column}
+  #overview .premium-lower .premium-month {grid-template-columns:minmax(0,1fr)}
+ }
+}
 </style></body></html>
