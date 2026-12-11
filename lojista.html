@@ -2776,7 +2776,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now(
  <section class="menux-manual-dialog" role="dialog" aria-modal="true" aria-labelledby="menuxManualTitle">
   <div class="menux-manual-head"><h2 id="menuxManualTitle">✍️ Novo pedido manual</h2><button class="btn" type="button" id="menuxManualClose" aria-label="Fechar">×</button></div>
   <p class="muted small">Para pedidos recebidos no balcão, telefone ou WhatsApp. Os itens usam os preços cadastrados na MENUX.</p>
-  <form id="menuxManualForm">
+  <section id="menuxManualDrafts" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0"><div class="row between" style="flex-wrap:wrap"><b>Rascunhos <span id="menuxManualDraftCount"></span></b><button type="button" class="btn" id="menuxManualDraftNew">Novo pedido</button></div><div id="menuxManualDraftList"></div><small class="muted">Salvos neste navegador. Não são enviados à cozinha até confirmar.</small></section><form id="menuxManualForm">
    <div class="menux-manual-fields">
     <div><label for="menuxManualName">Nome do cliente *</label><input id="menuxManualName" maxlength="120" minlength="2" required autocomplete="off"></div>
     <div><label for="menuxManualPhone">WhatsApp (opcional)</label><input id="menuxManualPhone" type="tel" inputmode="numeric" pattern="[0-9]{11}" minlength="11" maxlength="11" placeholder="22999999999"></div>
@@ -2802,7 +2802,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now(
     <div class="menux-manual-total" id="menuxManualTotal">Total: R$ 0,00</div>
    </div>
    <div id="menuxManualFeedback" role="alert"></div>
-   <div class="menux-manual-actions"><button type="button" class="btn" id="menuxManualCancel">Cancelar</button><button type="submit" class="btn primary" id="menuxManualSave">Salvar pedido</button></div>
+   <div class="menux-manual-actions"><button type="button" class="btn" id="menuxManualCancel">Cancelar</button><button type="button" class="btn" id="menuxManualSaveDraft">Salvar rascunho</button><button type="submit" class="btn primary" id="menuxManualSave">Confirmar pedido</button></div>
   </form>
  </section>
 </div>
@@ -2821,14 +2821,61 @@ function recalc(){const sum=cart.reduce((total,c)=>total+c.unit*c.quantity,0);co
  el('menuxManualTotal').innerHTML='Produtos: '+fmt(sum)+(fee?' · Entrega: '+fmt(fee):'')+'<br><strong>Total: '+fmt(sum+fee)+'</strong>';
 }
 function updateFields(){const mode=el('menuxManualFulfillment').value;el('menuxManualDelivery').hidden=mode!=='delivery';el('menuxManualTable').hidden=mode!=='table';el('menuxManualChange').hidden=el('menuxManualPayment').value!=='cash';el('menuxManualArea').required=mode==='delivery';el('menuxManualAddress').required=mode==='delivery';el('menuxManualTableNumber').required=mode==='table';recalc();}
-function close(){modal.hidden=true;el('menuxManualFeedback').textContent='';selected=null;}
+function close(force=false){if(force!==true&&(el('menuxManualSave').disabled||!maySwitchDraft()))return;modal.hidden=true;el('menuxManualFeedback').textContent='';selected=null;}
 function renderProducts(){const query=el('menuxManualSearch').value.trim().toLocaleLowerCase('pt-BR');
  const categories=['Todas',...new Set(catalog.map(p=>p.category||'Outros'))];
  el('menuxManualCategories').innerHTML=categories.map(c=>'<button type="button" class="menux-category-chip'+(category===c?' selected':'')+'" data-cat="'+safe(c)+'">'+safe(c)+'</button>').join('');
  const filtered=catalog.filter(p=>(category==='Todas'||(p.category||'Outros')===category)&&(!query||p.name.toLocaleLowerCase('pt-BR').includes(query)));
  el('menuxManualProductPicker').innerHTML=filtered.length?filtered.map(p=>'<button type="button" class="menux-manual-pick" data-product="'+safe(p.id)+'">'+(p.image_url&&p.image_url.startsWith('https://')?'<img alt="" src="'+safe(p.image_url)+'" loading="lazy">':'<span class="menux-no-photo">🍽️</span>')+'<span><strong>'+safe(p.name)+'</strong><small>'+(p.variants?.length?'A partir de '+fmt(Math.min(...p.variants.map(v=>Number(v.price)))):fmt(p.price))+'</small></span><span class="menux-pick-plus">＋</span></button>').join(''):'<p class="muted">Nenhum produto encontrado.</p>';
 }
-let manualItemNote='';
+let manualItemNote='',activeDraftId=null,draftKey='',drafts=[],draftBaseline='';
+
+const draftFields=['menuxManualName','menuxManualPhone','menuxManualFulfillment','menuxManualPayment','menuxManualArea','menuxManualAddress','menuxManualTableNumber','menuxManualChangeFor','menuxManualNotes'];
+function draftSnapshot(){
+ return {fields:Object.fromEntries(draftFields.map(id=>[id,el(id).value])),cart:JSON.parse(JSON.stringify(cart)),editor:selected?{id:selected.id,qty,variant:selectedVariantId,note:manualItemNote,choices:[...selectedChoices].map(([k,v])=>[k,[...v]])}:null};
+}
+function dirtyDraft(){return JSON.stringify(draftSnapshot())!==draftBaseline;}
+function loadDrafts(){
+ draftKey='menux:manual-drafts:v1:'+restaurant.id;
+ try{const raw=JSON.parse(localStorage.getItem(draftKey)||'[]');drafts=Array.isArray(raw)?raw:[];}catch(e){drafts=[];throw Error('Não foi possível ler os rascunhos deste navegador.');}
+}
+function persistDrafts(next){try{localStorage.setItem(draftKey,JSON.stringify(next));drafts=next;return true;}catch(e){el('menuxManualFeedback').textContent='Não foi possível salvar os rascunhos neste navegador. Mantenha esta tela aberta.';return false;}}
+function renderDrafts(){
+ el('menuxManualDraftCount').textContent='('+drafts.length+')';
+ el('menuxManualDraftList').innerHTML=drafts.length?drafts.map(d=>{const f=d.state.fields,kind=({pickup:'Retirada',delivery:'Entrega',table:'Mesa '+(f.menuxManualTableNumber||'')})[f.menuxManualFulfillment]||'';return '<div class="menux-manual-draft-row"><div><b>'+safe(f.menuxManualName||kind||'Sem nome')+'</b><small>'+safe(kind)+' · '+d.state.cart.reduce((n,c)=>n+Number(c.quantity||0),0)+' unidade(s) · '+safe(new Date(d.updated).toLocaleString('pt-BR'))+'</small></div><button type="button" class="btn" data-draft-open="'+safe(d.id)+'">'+(activeDraftId===d.id?'Em edição':'Continuar')+'</button><button type="button" class="btn" data-draft-delete="'+safe(d.id)+'" aria-label="Excluir rascunho">✕</button></div>';}).join(''):'<p class="muted small">Nenhum rascunho salvo.</p>';
+ el('menuxManualTitle').textContent=activeDraftId?'✍️ Editar rascunho':'✍️ Novo pedido manual';
+}
+function saveDraft(){
+ if(el('menuxManualSave').disabled)return false;
+ const state=draftSnapshot();
+ if(!state.cart.length&&!state.editor&&!state.fields.menuxManualName.trim()&&!state.fields.menuxManualPhone.trim()&&!state.fields.menuxManualAddress.trim()&&!state.fields.menuxManualNotes.trim()&&!state.fields.menuxManualTableNumber.trim()){el('menuxManualFeedback').textContent='Preencha algum dado ou escolha um produto antes de salvar.';return false;}
+ const id=activeDraftId||crypto.randomUUID();
+ const next=[{id,updated:Date.now(),state},...drafts.filter(d=>d.id!==id)];
+ if(!persistDrafts(next))return false;
+ activeDraftId=id;draftBaseline=JSON.stringify(state);renderDrafts();return true;
+}
+function resetDraftForm(){
+ form.reset();cart=[];category='Todas';selected=null;selectedChoices=new Map();qty=1;selectedVariantId=null;manualItemNote='';activeDraftId=null;el('menuxManualSearch').value='';el('menuxManualFeedback').textContent='';renderProducts();renderEditor();renderCart();updateFields();draftBaseline=JSON.stringify(draftSnapshot());renderDrafts();
+}
+function maySwitchDraft(){return !dirtyDraft()||confirm('Há alterações não salvas. Deseja sair sem salvá-las?');}
+function restoreDraft(d){
+ resetDraftForm();activeDraftId=d.id;const state=d.state;
+ for(const id of draftFields)if(Object.hasOwn(state.fields,id))el(id).value=state.fields[id];
+ cart=JSON.parse(JSON.stringify(state.cart));let changed=false;
+ for(const c of cart){const p=catalog.find(x=>String(x.id)===String(c.product_id));if(!p){changed=true;continue;}const v=p.variants?.find(x=>String(x.id)===String(c.variant_id));if(p.variants?.length&&!v){changed=true;continue;}let total=money(v?v.price:p.price);for(const o of c.options){const g=p.option_groups?.find(x=>String(x.id)===String(o.group_id)),opt=g?.items?.find(x=>String(x.id)===String(o.item_id));if(!opt){changed=true;total+=money(o.price);continue;}if(money(opt.price)!==money(o.price))changed=true;o.price=money(opt.price);total+=o.price;}if(total!==c.unit)changed=true;c.unit=total;}
+ if(state.editor){selected=catalog.find(p=>String(p.id)===String(state.editor.id))||null;if(selected){qty=state.editor.qty;selectedVariantId=state.editor.variant;manualItemNote=state.editor.note||'';selectedChoices=new Map(state.editor.choices.map(([k,v])=>[k,new Map(v)]));}else changed=true;}
+ renderEditor();renderCart();updateFields();renderDrafts();draftBaseline=JSON.stringify(draftSnapshot());
+ if(changed)el('menuxManualFeedback').textContent='O cardápio mudou desde que este rascunho foi salvo. Confira preços e disponibilidade antes de confirmar.';
+}
+el('menuxManualSaveDraft').onclick=()=>{if(saveDraft()){resetDraftForm();notice('Rascunho salvo. Você pode iniciar outro pedido.');}};
+el('menuxManualDraftNew').onclick=()=>{if(!el('menuxManualSave').disabled&&maySwitchDraft())resetDraftForm();};
+el('menuxManualDraftList').addEventListener('click',e=>{
+ if(el('menuxManualSave').disabled)return;
+ const open=e.target.closest('[data-draft-open]'),del=e.target.closest('[data-draft-delete]');
+ if(open){const d=drafts.find(x=>x.id===open.dataset.draftOpen);if(d&&d.id!==activeDraftId&&maySwitchDraft())restoreDraft(d);}
+ if(del&&confirm('Excluir este rascunho?')){const id=del.dataset.draftDelete;if(persistDrafts(drafts.filter(x=>x.id!==id))){if(activeDraftId===id)resetDraftForm();else renderDrafts();}}
+});
+
 function renderEditor(){const target=el('menuxManualOptionEditor');if(!selected){target.hidden=true;return;}target.hidden=false;
  let out='<div class="menux-manual-editor-head"><div><small class="gold">PERSONALIZAR PRODUTO</small><h3>'+safe(selected.name)+'</h3><small>Preço base: '+fmt(selected.price)+'</small></div><button type="button" class="btn" data-editor-close>✕</button></div>';
  if(selected.variants?.length){out+='<div class="menux-manual-option-group"><div class="menux-manual-group-head"><b>Escolha uma variação *</b></div>'+
@@ -2858,7 +2905,7 @@ async function open(){if(!sb||!restaurant?.id){alert('Aguarde o carregamento da 
   catalog=(p.data.products||[]).map(x=>({...x,option_groups:x.option_groups||[],variants:byProduct.get(x.id)||[]}));regions=a.data||[];
   if(!catalog.length)throw Error('Cadastre pelo menos um produto ativo antes de criar um pedido manual.');
   el('menuxManualArea').innerHTML='<option value="">Selecione uma região</option>'+regions.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+' — '+fmt(x.delivery_fee)+'</option>').join('');
-  form.reset();cart=[];category='Todas';selected=null;selectedChoices=new Map();qty=1;el('menuxManualSearch').value='';renderProducts();renderEditor();renderCart();updateFields();modal.hidden=false;el('menuxManualSearch').focus();
+  loadDrafts();resetDraftForm();modal.hidden=false;el('menuxManualSearch').focus();
  }catch(e){alert('Não foi possível abrir o pedido manual: '+e.message)}finally{b.disabled=false;}}
  el('menuxManualNew').addEventListener('click',open);el('menuxManualClose').onclick=close;el('menuxManualCancel').onclick=close;
  modal.addEventListener('click',e=>{if(e.target===modal)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close()});
@@ -2886,13 +2933,14 @@ async function open(){if(!sb||!restaurant?.id){alert('Aguarde o carregamento da 
  });
  rows.addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;cart.splice(Number(b.dataset.remove),1);renderCart()});
  form.addEventListener('submit',async e=>{e.preventDefault();const b=el('menuxManualSave');if(b.disabled)return;
+  if(selected){el('menuxManualFeedback').textContent='Adicione ou feche o produto em edição antes de confirmar.';return;}
   if(!cart.length){el('menuxManualFeedback').textContent='Escolha pelo menos um produto.';el('menuxManualSearch').focus();return;}
   const mode=el('menuxManualFulfillment').value,payment=el('menuxManualPayment').value;
   const payload={p_restaurant:restaurant.id,p_name:el('menuxManualName').value.trim(),p_phone:el('menuxManualPhone').value.trim(),p_fulfillment:mode,p_address:mode==='delivery'?el('menuxManualAddress').value.trim():'',p_notes:el('menuxManualNotes').value.trim(),p_items:cart.map(x=>({product_id:x.product_id,variant_id:x.variant_id||null,quantity:x.quantity,item_notes:x.item_notes||'',options:x.options.map(o=>({group_id:o.group_id,item_id:o.item_id}))})),p_delivery_area:mode==='delivery'?(el('menuxManualArea').value||null):null,p_payment:payment,p_change_for:payment==='cash'&&el('menuxManualChangeFor').value!==''?Number(el('menuxManualChangeFor').value):null,p_table_number:mode==='table'?el('menuxManualTableNumber').value.trim():null};
   b.disabled=true;b.textContent='Salvando pedido...';el('menuxManualFeedback').textContent='';
-  try{const {data,error}=await sb.rpc(cart.some(x=>x.variant_id)?'menux_create_manual_order_v2':'menux_create_manual_order',payload);if(error)throw error;if(!data?.order_id)throw Error('Pedido não confirmado.');close();el('refreshOrders').click();notice('Pedido manual criado: '+(data.daily_number!=null?'#'+String(data.daily_number).padStart(3,'0'):'novo pedido'));}
+  try{const {data,error}=await sb.rpc(cart.some(x=>x.variant_id)?'menux_create_manual_order_v2':'menux_create_manual_order',payload);if(error)throw error;if(!data?.order_id)throw Error('Pedido não confirmado.');if(activeDraftId){const next=drafts.filter(d=>d.id!==activeDraftId);if(!persistDrafts(next)){alert('Pedido confirmado, mas não foi possível apagar o rascunho local. Não confirme novamente; exclua o rascunho manualmente.');}activeDraftId=null;}close(true);el('refreshOrders').click();notice('Pedido manual criado: '+(data.daily_number!=null?'#'+String(data.daily_number).padStart(3,'0'):'novo pedido'));}
   catch(err){el('menuxManualFeedback').textContent='Não foi possível salvar: '+err.message}
-  finally{b.disabled=false;b.textContent='Salvar pedido'}
+  finally{b.disabled=false;b.textContent='Confirmar pedido'}
  });
 })();</script>
 <style id="menux-manual-fast-style">
@@ -3992,4 +4040,4 @@ const observer=new MutationObserver(()=>window.menuxRefreshPaymentCards());for(c
   #overview .premium-lower .premium-month {grid-template-columns:minmax(0,1fr)}
  }
 }
-</style><style>.menux-product-observation{margin:5px 0;color:var(--gold2);font-size:13px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}</style></body></html>
+</style><style>.menux-product-observation{margin:5px 0;color:var(--gold2);font-size:13px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}</style><style>.menux-manual-draft-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.menux-manual-draft-row>div{flex:1;min-width:120px;overflow-wrap:anywhere}.menux-manual-draft-row small{display:block;color:var(--muted);font-size:11px}#menuxManualDraftList{max-height:240px;overflow:auto;margin-top:8px}</style></body></html>
