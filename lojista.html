@@ -2828,6 +2828,7 @@ function renderProducts(){const query=el('menuxManualSearch').value.trim().toLoc
  const filtered=catalog.filter(p=>(category==='Todas'||(p.category||'Outros')===category)&&(!query||p.name.toLocaleLowerCase('pt-BR').includes(query)));
  el('menuxManualProductPicker').innerHTML=filtered.length?filtered.map(p=>'<button type="button" class="menux-manual-pick" data-product="'+safe(p.id)+'">'+(p.image_url&&p.image_url.startsWith('https://')?'<img alt="" src="'+safe(p.image_url)+'" loading="lazy">':'<span class="menux-no-photo">🍽️</span>')+'<span><strong>'+safe(p.name)+'</strong><small>'+(p.variants?.length?'A partir de '+fmt(Math.min(...p.variants.map(v=>Number(v.price)))):fmt(p.price))+'</small></span><span class="menux-pick-plus">＋</span></button>').join(''):'<p class="muted">Nenhum produto encontrado.</p>';
 }
+let manualItemNote='';
 function renderEditor(){const target=el('menuxManualOptionEditor');if(!selected){target.hidden=true;return;}target.hidden=false;
  let out='<div class="menux-manual-editor-head"><div><small class="gold">PERSONALIZAR PRODUTO</small><h3>'+safe(selected.name)+'</h3><small>Preço base: '+fmt(selected.price)+'</small></div><button type="button" class="btn" data-editor-close>✕</button></div>';
  if(selected.variants?.length){out+='<div class="menux-manual-option-group"><div class="menux-manual-group-head"><b>Escolha uma variação *</b></div>'+
@@ -2838,12 +2839,13 @@ function renderEditor(){const target=el('menuxManualOptionEditor');if(!selected)
   for(const opt of g.items||[]){const checked=picks.has(String(opt.id));out+='<label class="menux-manual-option'+(checked?' active':'')+'"><input type="checkbox" data-group="'+safe(g.id)+'" data-option="'+safe(opt.id)+'" '+(checked?'checked':'')+'><span>'+safe(opt.name)+'</span><strong>'+(money(opt.price)?'+ '+fmt(opt.price):'Grátis')+'</strong></label>';}
   out+='</div>';
  }
+ out+='<div class="menux-manual-option-group"><label for="menuxManualItemNote"><b>Observações do produto (opcional)</b></label><textarea id="menuxManualItemNote" class="field" rows="2" maxlength="500" placeholder="Ex.: sem salada, sem cebola..." style="display:block;width:100%;margin:7px 0;resize:vertical;box-sizing:border-box">'+safe(manualItemNote)+'</textarea><small class="muted">'+(qty>1?'A observação vale para todas as '+qty+' unidades. Para preparos diferentes, adicione separadamente.':'Informe instruções de preparo, se necessário.')+'</small></div>';
  out+='<div class="menux-manual-editor-foot"><div class="menux-manual-stepper"><button type="button" data-qty="-1">−</button><b>'+qty+'</b><button type="button" data-qty="1">＋</button></div><button type="button" class="btn primary" id="menuxManualConfirmProduct">Adicionar · '+fmt(currentEditorTotal())+'</button></div><p id="menuxManualItemError" role="alert" class="menux-manual-item-error"></p>';
  target.innerHTML=out;target.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-function startProduct(id){selected=catalog.find(p=>String(p.id)===String(id));qty=1;selectedVariantId=null;selectedChoices=new Map();renderEditor();}
+function startProduct(id){manualItemNote='';selected=catalog.find(p=>String(p.id)===String(id));qty=1;selectedVariantId=null;selectedChoices=new Map();renderEditor();}
 function validateChoices(){for(const g of selected.option_groups||[]){const count=(selectedChoices.get(String(g.id))||new Map()).size;if(count<Number(g.min_select||0)||count>Number(g.max_select||0))return 'No grupo "'+g.title+'", escolha de '+g.min_select+' a '+g.max_select+' opções.';}return null;}
-function renderCart(){rows.innerHTML=cart.map((c,i)=>'<div class="menux-manual-cart-row"><div><b>'+c.quantity+'× '+safe(c.name)+'</b>'+(c.options.length?'<small>'+c.options.map(o=>'+ '+safe(o.name)).join(' · ')+'</small>':'')+'</div><strong>'+fmt(c.unit*c.quantity)+'</strong><button type="button" class="btn" data-remove="'+i+'" aria-label="Remover item">✕</button></div>').join('')||'<p class="muted small">Adicione os produtos acima para montar o pedido.</p>';
+function renderCart(){rows.innerHTML=cart.map((c,i)=>'<div class="menux-manual-cart-row"><div><b>'+c.quantity+'× '+safe(c.name)+'</b>'+(c.options.length?'<small>'+c.options.map(o=>'+ '+safe(o.name)).join(' · ')+'</small>':'')+(c.item_notes?'<small class="menux-product-observation">Obs.: '+safe(c.item_notes)+'</small>':'')+'</div><strong>'+fmt(c.unit*c.quantity)+'</strong><button type="button" class="btn" data-remove="'+i+'" aria-label="Remover item">✕</button></div>').join('')||'<p class="muted small">Adicione os produtos acima para montar o pedido.</p>';
  el('menuxManualCartCount').textContent=cart.reduce((s,c)=>s+c.quantity,0)+' unidade(s)';recalc();}
 async function open(){if(!sb||!restaurant?.id){alert('Aguarde o carregamento da loja.');return;}
  if(window.MENUX_IS_DEMO){document.getElementById('menuxDemoOverlay').hidden=false;return;}
@@ -2865,6 +2867,7 @@ async function open(){if(!sb||!restaurant?.id){alert('Aguarde o carregamento da 
  el('menuxManualSearch').addEventListener('input',renderProducts);
  el('menuxManualCategories').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;category=b.dataset.cat;renderProducts()});
  el('menuxManualProductPicker').addEventListener('click',e=>{const b=e.target.closest('[data-product]');if(b)startProduct(b.dataset.product)});
+ el('menuxManualOptionEditor').addEventListener('input',e=>{if(e.target.id==='menuxManualItemNote')manualItemNote=e.target.value.slice(0,500);});
  el('menuxManualOptionEditor').addEventListener('change',e=>{if(e.target.matches('[data-manual-variant]')){selectedVariantId=e.target.dataset.manualVariant;renderEditor();return;}const input=e.target.closest('input[data-option]');if(!input||!selected)return;
   const g=(selected.option_groups||[]).find(x=>String(x.id)===input.dataset.group);if(!g)return;
   const opt=(g.items||[]).find(x=>String(x.id)===input.dataset.option);if(!opt)return;
@@ -2876,16 +2879,16 @@ async function open(){if(!sb||!restaurant?.id){alert('Aguarde o carregamento da 
   const b=e.target.closest('[data-qty]');if(b){qty=Math.max(1,Math.min(99,qty+Number(b.dataset.qty)));renderEditor();return;}
   if(!e.target.closest('#menuxManualConfirmProduct')||!selected)return;
   if(selected.variants?.length&&!selectedVariantId){el('menuxManualItemError').textContent='Selecione um tamanho ou variação.';return;}const chosenVariant=selected.variants?.find(v=>v.id===selectedVariantId);const err=validateChoices();if(err){el('menuxManualItemError').textContent=err;return;}
-  const options=pickedOptions();const unit=itemUnit(selected,options),signature=String(selected.id)+'|'+(selectedVariantId||'')+'|'+options.map(o=>o.group_id+':'+o.item_id).sort().join('|');
+  const options=pickedOptions();const item_notes=manualItemNote.trim();const unit=itemUnit(selected,options),signature=JSON.stringify([String(selected.id),selectedVariantId||'',options.map(o=>o.group_id+':'+o.item_id).sort(),item_notes]);
   const existing=cart.find(x=>x.signature===signature);if(existing){if(existing.quantity+qty>99){el('menuxManualItemError').textContent='Máximo de 99 unidades do mesmo item.';return;}existing.quantity+=qty;}
-  else{if(cart.length>=30){el('menuxManualItemError').textContent='Máximo de 30 itens diferentes.';return;}cart.push({signature,product_id:selected.id,variant_id:chosenVariant?.id||null,name:selected.name+(chosenVariant?' · '+chosenVariant.name:''),quantity:qty,unit,options});}
+  else{if(cart.length>=30){el('menuxManualItemError').textContent='Máximo de 30 itens diferentes.';return;}cart.push({signature,product_id:selected.id,variant_id:chosenVariant?.id||null,name:selected.name+(chosenVariant?' · '+chosenVariant.name:''),quantity:qty,unit,options,item_notes});}
   selected=null;selectedVariantId=null;renderEditor();renderCart();el('menuxManualSearch').focus();
  });
  rows.addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;cart.splice(Number(b.dataset.remove),1);renderCart()});
  form.addEventListener('submit',async e=>{e.preventDefault();const b=el('menuxManualSave');if(b.disabled)return;
   if(!cart.length){el('menuxManualFeedback').textContent='Escolha pelo menos um produto.';el('menuxManualSearch').focus();return;}
   const mode=el('menuxManualFulfillment').value,payment=el('menuxManualPayment').value;
-  const payload={p_restaurant:restaurant.id,p_name:el('menuxManualName').value.trim(),p_phone:el('menuxManualPhone').value.trim(),p_fulfillment:mode,p_address:mode==='delivery'?el('menuxManualAddress').value.trim():'',p_notes:el('menuxManualNotes').value.trim(),p_items:cart.map(x=>({product_id:x.product_id,variant_id:x.variant_id||null,quantity:x.quantity,options:x.options.map(o=>({group_id:o.group_id,item_id:o.item_id}))})),p_delivery_area:mode==='delivery'?(el('menuxManualArea').value||null):null,p_payment:payment,p_change_for:payment==='cash'&&el('menuxManualChangeFor').value!==''?Number(el('menuxManualChangeFor').value):null,p_table_number:mode==='table'?el('menuxManualTableNumber').value.trim():null};
+  const payload={p_restaurant:restaurant.id,p_name:el('menuxManualName').value.trim(),p_phone:el('menuxManualPhone').value.trim(),p_fulfillment:mode,p_address:mode==='delivery'?el('menuxManualAddress').value.trim():'',p_notes:el('menuxManualNotes').value.trim(),p_items:cart.map(x=>({product_id:x.product_id,variant_id:x.variant_id||null,quantity:x.quantity,item_notes:x.item_notes||'',options:x.options.map(o=>({group_id:o.group_id,item_id:o.item_id}))})),p_delivery_area:mode==='delivery'?(el('menuxManualArea').value||null):null,p_payment:payment,p_change_for:payment==='cash'&&el('menuxManualChangeFor').value!==''?Number(el('menuxManualChangeFor').value):null,p_table_number:mode==='table'?el('menuxManualTableNumber').value.trim():null};
   b.disabled=true;b.textContent='Salvando pedido...';el('menuxManualFeedback').textContent='';
   try{const {data,error}=await sb.rpc(cart.some(x=>x.variant_id)?'menux_create_manual_order_v2':'menux_create_manual_order',payload);if(error)throw error;if(!data?.order_id)throw Error('Pedido não confirmado.');close();el('refreshOrders').click();notice('Pedido manual criado: '+(data.daily_number!=null?'#'+String(data.daily_number).padStart(3,'0'):'novo pedido'));}
   catch(err){el('menuxManualFeedback').textContent='Não foi possível salvar: '+err.message}
