@@ -1875,7 +1875,7 @@ main.innerHTML='<div class="menux-orders-header"><b>Pedidos de hoje <span class=
  const firstOptions=firstItem&&Array.isArray(firstItem.options)?firstItem.options:[];
  const visibleOptions=firstOptions.slice(0,6);
  const hasMore=orderItems.length>1||firstOptions.length>6;
- const preview=firstItem?'<div class="menux-preview-product"><div class="menux-item-primary">'+escapeHtml(firstItem.quantity)+'× '+escapeHtml(firstItem.product_name)+'</div>'+(visibleOptions.length?'<div class="menux-preview-options"><span class="menux-options-caption">Complementos e adicionais</span>'+visibleOptions.map(x=>'<div class="menux-option-line">+ '+escapeHtml(x.name)+(Number(x.price)>0?' · '+moneyIncoming(x.price):'')+'</div>').join('')+'</div>':'')+'</div>':'<div class="menux-preview-product">Nenhum produto carregado.</div>';
+ const preview=firstItem?'<div class="menux-preview-product"><div class="menux-item-primary">'+escapeHtml(firstItem.quantity)+'× '+escapeHtml(firstItem.product_name)+'</div>'+(firstItem.item_notes?'<div class="menux-product-observation">Obs.: '+escapeHtml(firstItem.item_notes)+'</div>':'')+(visibleOptions.length?'<div class="menux-preview-options"><span class="menux-options-caption">Complementos e adicionais</span>'+visibleOptions.map(x=>'<div class="menux-option-line">+ '+escapeHtml(x.name)+(Number(x.price)>0?' · '+moneyIncoming(x.price):'')+'</div>').join('')+'</div>':'')+'</div>':'<div class="menux-preview-product">Nenhum produto carregado.</div>';
  const moreNotice=hasMore?'<div class="menux-more-notice" role="note"><strong>+ Mais itens neste pedido</strong><span>Confira todos os produtos e complementos em <b>Detalhes</b>.</span></div>':'';
  const paymentNames={pix:'PIX',cash:'Dinheiro',credit_card:'Cartão de crédito',debit_card:'Cartão de débito'};
  const paymentLabel=paymentNames[o.payment_method]||'Não informado';
@@ -1951,7 +1951,7 @@ document.addEventListener('click',event=>{
  const productHtml=orderItems.map(i=>{
    const opts=Array.isArray(i.options)?i.options:[];
    return '<div class="menux-detail-product"><div class="menux-detail-text"><strong>'+Number(i.quantity)+'× '+escapeHtml(i.product_name)+'</strong> · '+moneyIncoming(Number(i.unit_price)*Number(i.quantity))+'</div>'+
-      (opts.length?'<div style="margin-top:9px;font-weight:700;color:#efd28f">Opções e adicionais:</div>'+opts.map(x=>'<div class="menux-detail-option">• '+escapeHtml(x.name)+(Number(x.price)?' (+'+moneyIncoming(x.price)+')':'')+'</div>').join(''):'')+'</div>';
+      (i.item_notes?'<div class="menux-product-observation">Obs.: '+escapeHtml(i.item_notes)+'</div>':'')+(opts.length?'<div style="margin-top:9px;font-weight:700;color:#efd28f">Opções e adicionais:</div>'+opts.map(x=>'<div class="menux-detail-option">• '+escapeHtml(x.name)+(Number(x.price)?' (+'+moneyIncoming(x.price)+')':'')+'</div>').join(''):'')+'</div>';
  }).join('');
  document.getElementById('menuxOrderDialogContent').innerHTML=
   '<div class="menux-detail-section"><div class="menux-detail-text"><strong>Pedido '+escapeHtml(menuxOrderNumber(order))+'</strong><div>Status: '+escapeHtml(statusNames[order.status]||order.status)+'</div><div>Data: '+escapeHtml(new Date(order.created_at).toLocaleString('pt-BR'))+'</div></div></div>'+
@@ -1986,7 +1986,7 @@ function printOnlineOrder(order){
   const opts=Array.isArray(i.options)?i.options:[];
   return '<section class="m-pitem"><div class="m-pname">'+safe(i.quantity)+'x '+safe(i.product_name)+'</div>'+
    opts.map(x=>'<div class="m-poption">+ '+safe(x.name)+(Number(x.price)>0?' ('+moneyIncoming(x.price)+')':'')+'</div>').join('')+
-   '<div class="m-pprice">'+moneyIncoming(Number(i.quantity)*Number(i.unit_price))+'</div></section>';
+   (i.item_notes?'<div class="m-poption">Obs.: '+safe(i.item_notes)+'</div>':'')+'<div class="m-pprice">'+moneyIncoming(Number(i.quantity)*Number(i.unit_price))+'</div></section>';
  }).join('');
  const sheet=document.getElementById('printSheet');
  sheet.innerHTML='<div class="m-thermal"><div class="m-center m-heading">'+safe(restaurant.name||'MENUX')+'</div>'+
@@ -2416,7 +2416,7 @@ window.menuxAutoPrintPoll=async(orders,items,rest)=>{
      try{
        const data=await agent('/print',{
          printer:printer.value,width:el('menuxPrintWidth')?.value==='A4'?'A4':(el('menuxPrintWidth')?.value==='58'?58:80),
-         order:{...order,store_name:rest.name},items:its
+         order:{...order,store_name:rest.name},items:its.map(i=>i.item_notes?{...i,options:[...(Array.isArray(i.options)?i.options:[]),{name:'Obs.: '+i.item_notes,price:0}]}:i)
        },65000);
        known.add(order.id);keepSeen();printFailures.delete(order.id);renderPrintWarning();
        if(data.status==='ja_enviado_anteriormente'){
@@ -3336,7 +3336,7 @@ async function load(){if(loading||!sb||!restaurant?.id)return;loading=true;el('m
  catch(err){console.error('MENUX Clientes:',err);el('menuxClientFeedback').textContent='Não foi possível carregar o histórico: '+(err.message||err);}
  finally{loading=false;el('menuxClientsRefresh').disabled=false;}
 }
-async function itemsFor(orders){const ids=orders.map(o=>o.id);const out=[];for(let i=0;i<ids.length;i+=75){const {data,error}=await sb.from('menux_checkout_order_items').select('order_id,product_name,quantity,unit_price,options').eq('restaurant_id',restaurant.id).in('order_id',ids.slice(i,i+75));if(error)throw error;out.push(...(data||[]));}return out;}
+async function itemsFor(orders){const ids=orders.map(o=>o.id);const out=[];for(let i=0;i<ids.length;i+=75){const {data,error}=await sb.from('menux_checkout_order_items').select('order_id,product_name,quantity,unit_price,options,item_notes').eq('restaurant_id',restaurant.id).in('order_id',ids.slice(i,i+75));if(error)throw error;out.push(...(data||[]));}return out;}
 function optionText(v){if(!v)return '';let opts=v;if(typeof opts==='string'){try{opts=JSON.parse(opts)}catch{return ''}}if(!Array.isArray(opts))return '';return opts.map(x=>String(x?.name||x?.option_name||x?.label||'').trim()).filter(Boolean).join(', ')}
 async function detail(key){
  const c=grouped.get(key);if(!c)return;currentKey=key;
@@ -3357,7 +3357,7 @@ async function detail(key){
   el('menuxClientOrderHistory').innerHTML=c.orders.map(o=>{
    const no=o.daily_number?'#'+String(o.daily_number).padStart(3,'0'):'#'+String(o.id).slice(0,8).toUpperCase();
    const list=byOrder.get(o.id)||[];
-   const products=list.length?'<ul>'+list.map(x=>'<li>'+Number(x.quantity||0)+'× '+h(x.product_name)+' — '+brl(Number(x.unit_price||0)*Number(x.quantity||0))+(optionText(x.options)?'<div class="muted small">Adicionais: '+h(optionText(x.options))+'</div>':'')+'</li>').join('')+'</ul>':'<p class="muted small">Itens não encontrados.</p>';
+   const products=list.length?'<ul>'+list.map(x=>'<li>'+Number(x.quantity||0)+'× '+h(x.product_name)+' — '+brl(Number(x.unit_price||0)*Number(x.quantity||0))+(optionText(x.options)?'<div class="muted small">Adicionais: '+h(optionText(x.options))+'</div>':'')+(x.item_notes?'<div class="menux-product-observation">Obs.: '+h(x.item_notes)+'</div>':'')+'</li>').join('')+'</ul>':'<p class="muted small">Itens não encontrados.</p>';
    return '<details class="menux-client-order"><summary><span>'+h(no)+' · '+h(shortDate(o.created_at))+' · '+h(names[o.status]||o.status)+'</span><strong>'+brl(o.total)+'</strong></summary>'+products+'</details>';
   }).join('')||'<p class="muted">Nenhum pedido encontrado.</p>';
  }catch(e){if(key===currentKey){el('menuxClientFavorites').textContent='Não foi possível consultar os produtos.';el('menuxClientOrderHistory').textContent='Erro ao carregar itens: '+(e.message||e);}}
@@ -3989,4 +3989,4 @@ const observer=new MutationObserver(()=>window.menuxRefreshPaymentCards());for(c
   #overview .premium-lower .premium-month {grid-template-columns:minmax(0,1fr)}
  }
 }
-</style></body></html>
+</style><style>.menux-product-observation{margin:5px 0;color:var(--gold2);font-size:13px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}</style></body></html>
