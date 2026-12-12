@@ -2052,7 +2052,7 @@ document.addEventListener('click',async event=>{
  if(!item)return;
  const transitions={pending:['accepted','cancelled'],accepted:['preparing','cancelled'],preparing:['ready','cancelled'],ready:[item.fulfillment==='delivery'?'out_for_delivery':'completed','cancelled'],out_for_delivery:['completed','cancelled']};
  if(!transitions[item.status]?.includes(nextStatus))return;
- if(nextStatus==='completed'&&!item.paid_at&&window.menuxCompleteWithCash){button.disabled=true;try{if(await window.menuxCompleteWithCash(item))return;}catch(err){alert('Não foi possível verificar o caixa: '+err.message);return;}finally{button.disabled=false;}}
+ 
  if(nextStatus==='cancelled'&&!confirm('Cancelar este pedido?'))return;
  button.disabled=true;
  const acknowledging=item.status==='pending';
