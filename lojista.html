@@ -2776,7 +2776,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now(
  <section class="menux-manual-dialog" role="dialog" aria-modal="true" aria-labelledby="menuxManualTitle">
   <div class="menux-manual-head"><h2 id="menuxManualTitle">✍️ Novo pedido manual</h2><button class="btn" type="button" id="menuxManualClose" aria-label="Fechar">×</button></div>
   <p class="muted small">Para pedidos recebidos no balcão, telefone ou WhatsApp. Os itens usam os preços cadastrados na MENUX.</p>
-  <section id="menuxManualDrafts" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0"><div class="row between" style="flex-wrap:wrap"><b>Rascunhos <span id="menuxManualDraftCount"></span></b><button type="button" class="btn" id="menuxManualDraftNew">Novo pedido</button></div><div id="menuxManualDraftList"></div><small class="muted">Salvos neste navegador. Não são enviados à cozinha até confirmar.</small></section><form id="menuxManualForm">
+  <section id="menuxManualDrafts" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0"><div class="row between" style="flex-wrap:wrap"><b>Rascunhos <span id="menuxManualDraftCount"></span></b><button type="button" class="btn" id="menuxManualDraftNew">Novo pedido</button></div><div id="menuxManualDraftStatus" role="status" aria-live="polite" hidden style="margin:10px 0;padding:10px 12px;border:1px solid var(--gold);border-radius:9px;background:var(--panel2);color:var(--gold2);font-size:13px;font-weight:600"></div><div id="menuxManualDraftList"></div><small class="muted">Salvos neste navegador. Não são enviados à cozinha até confirmar.</small></section><form id="menuxManualForm">
    <div class="menux-manual-fields">
     <div><label for="menuxManualName">Nome do cliente *</label><input id="menuxManualName" maxlength="120" minlength="2" required autocomplete="off"></div>
     <div><label for="menuxManualPhone">WhatsApp (opcional)</label><input id="menuxManualPhone" type="tel" inputmode="numeric" pattern="[0-9]{11}" minlength="11" maxlength="11" placeholder="22999999999"></div>
@@ -2855,7 +2855,7 @@ function saveDraft(){
  activeDraftId=id;draftBaseline=JSON.stringify(state);renderDrafts();return true;
 }
 function resetDraftForm(){
- form.reset();cart=[];category='Todas';selected=null;selectedChoices=new Map();qty=1;selectedVariantId=null;manualItemNote='';activeDraftId=null;el('menuxManualSearch').value='';el('menuxManualFeedback').textContent='';renderProducts();renderEditor();renderCart();updateFields();draftBaseline=JSON.stringify(draftSnapshot());renderDrafts();
+ el('menuxManualDraftStatus').hidden=true;form.reset();cart=[];category='Todas';selected=null;selectedChoices=new Map();qty=1;selectedVariantId=null;manualItemNote='';activeDraftId=null;el('menuxManualSearch').value='';el('menuxManualFeedback').textContent='';renderProducts();renderEditor();renderCart();updateFields();draftBaseline=JSON.stringify(draftSnapshot());renderDrafts();
 }
 function maySwitchDraft(){return !dirtyDraft()||confirm('Há alterações não salvas. Deseja sair sem salvá-las?');}
 function restoreDraft(d){
@@ -2867,7 +2867,7 @@ function restoreDraft(d){
  renderEditor();renderCart();updateFields();renderDrafts();draftBaseline=JSON.stringify(draftSnapshot());
  if(changed)el('menuxManualFeedback').textContent='O cardápio mudou desde que este rascunho foi salvo. Confira preços e disponibilidade antes de confirmar.';
 }
-el('menuxManualSaveDraft').onclick=()=>{if(saveDraft()){resetDraftForm();notice('Rascunho salvo. Você pode iniciar outro pedido.');}};
+el('menuxManualSaveDraft').onclick=()=>{if(saveDraft()){resetDraftForm();const status=el('menuxManualDraftStatus');status.textContent='Rascunho salvo. Você pode iniciar outro pedido.';status.hidden=false;status.scrollIntoView({block:'nearest',behavior:'smooth'});clearTimeout(status._hideTimer);status._hideTimer=setTimeout(()=>{status.hidden=true;},5000);}};
 el('menuxManualDraftNew').onclick=()=>{if(!el('menuxManualSave').disabled&&maySwitchDraft())resetDraftForm();};
 el('menuxManualDraftList').addEventListener('click',e=>{
  if(el('menuxManualSave').disabled)return;
