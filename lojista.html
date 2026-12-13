@@ -1894,7 +1894,7 @@ main.innerHTML='<div class="menux-orders-header"><b>Pedidos de hoje <span class=
 window.__menuxOrderDetailItems=items;window.menuxCourierOrders=onlineOrders;
 
 }
-const pendingOrders=onlineOrders.filter(o=>o.status==='pending');
+const pendingOrders=onlineOrders.filter(o=>o.status==='pending'&&o.source!=='manual');
 const alertButton=document.getElementById('menux-incoming-open');
 alertButton.hidden=!pendingOrders.length;
 alertButton.textContent='🔔 '+(pendingOrders.length===1?'1 pedido novo':pendingOrders.length+' pedidos novos');
@@ -2405,8 +2405,9 @@ window.menuxAutoPrintPoll=async(orders,items,rest)=>{
  }
  if(!enabled||busy)return;
  if(!printer.value||!tokenInput.value){void checkPrintHealth();return;}
- // Nunca imprime pedido cancelado ou já em preparação; impressão é no recebimento.
- const fresh=orders.filter(o=>o.status==='pending'&&!known.has(o.id));
+ // Pedidos manuais novos entram aceitos; preserve a deduplicação e o fluxo online.
+ const manualAutoAcceptSince=Date.parse('2026-12-13T19:17:57.227Z');
+ const fresh=orders.filter(o=>!known.has(o.id)&&(o.status==='pending'||(o.source==='manual'&&o.status==='accepted'&&Date.parse(o.created_at)>=manualAutoAcceptSince)));
  if(!fresh.length){void checkPrintHealth();return;}
  if(healthBusy)return;
  busy=true;
