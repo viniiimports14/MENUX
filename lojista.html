@@ -4100,4 +4100,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 #indique #ixWa{background:#18392c;color:#c0f3d7;border:1px solid #357257;margin-bottom:24px}
 #ixArt{display:block;width:min(100%,225px);height:auto;border-radius:13px;margin:14px auto}
 @media(max-width:980px){#indique .ixGrid{grid-template-columns:minmax(0,1fr)}}
-</style><script src="indique.js?v=simulador-2"></script><script>if(document.getElementById('indique')?.classList.contains('active'))void window.menuxIndique?.()</script></body></html>
+</style><style id="menux-indique-destaque">
+#menuxSide .nav button[data-page="indique"]{background:linear-gradient(112deg,#735123 0%,#50391a 52%,#352918 100%);border:1px solid #bd914a;color:#ffedbe;box-shadow:inset 0 1px 0 #ffdc8b30,0 3px 12px #0002;font-weight:700}
+#menuxSide .nav button[data-page="indique"] .ico{color:#ffda79}
+#menuxSide .nav button[data-page="indique"] .navtext{color:inherit}
+#menuxSide .nav button[data-page="indique"]:is(:hover,:focus-visible,.active){background:linear-gradient(110deg,#ffe3a0,#e9bd66 60%,#d8a04a);border-color:#f9d88d;color:#281a09;box-shadow:0 3px 14px #c88c292b}
+#menuxSide .nav button[data-page="indique"]:is(:hover,:focus-visible,.active) .ico{color:#482e09}
+#menuxSide .nav button[data-page="indique"]:focus-visible{outline:2px solid #efbd66;outline-offset:2px}
+</style><script src="indique.js?v=4ce695932bae"></script><script>if(document.getElementById('indique')?.classList.contains('active'))void window.menuxIndique?.()</script></body></html>
