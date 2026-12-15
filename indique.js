@@ -76,7 +76,7 @@ window.menuxIndique=async()=>{
  <a class="btn" id="ixWa" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(invite)}">Compartilhar no WhatsApp ↗</a>
  <h3>Story para o Instagram</h3><canvas id="ixArt" width="1080" height="1920" aria-label="Prévia do Story da sua loja"></canvas>
  <button class="btn primary" id="ixSave" disabled>Baixar Story</button><button class="btn" id="ixSend" hidden>Compartilhar imagem</button>
- <small>Publique a imagem nos Stories. Para receber cliques, adicione a figurinha Link e cole seu link de indicação.</small><p role="status" id="ixMsg"></p>`:'<h3>Link de indicação</h3><p>Disponível para lojas com assinatura ativa e em dia.</p>'}</div></div>`
+ <small>O QR Code já leva ao cadastro com a indicação da sua loja.</small><p role="status" id="ixMsg"></p>`:'<h3>Link de indicação</h3><p>Disponível para lojas com assinatura ativa e em dia.</p>'}</div></div>`
  simulate(d)
  el('ixRefresh').onclick=window.menuxIndique
  if(!enabled)return
@@ -108,13 +108,11 @@ async function story(canvas,name,url){
  label('CARDÁPIO DIGITAL',799,32,'#755420',800)
  label('15 dias grátis',924,105,ink,800)
  label('Experimente na sua loja',1003,46,'#51442c',400)
- rect(330,1132,420,420,32,'#fff')
+ rect(295,1146,490,490,32,'#fff')
  if(typeof QRCode==='undefined')throw Error('QR')
  const host=document.createElement('div')
- new QRCode(host,{text:url,width:350,height:350,colorDark:'#101010',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})
+ new QRCode(host,{text:url,width:390,height:390,colorDark:'#101010',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})
  const qr=host.querySelector('canvas');if(!qr)throw Error('QR')
- c.drawImage(qr,365,1167,350,350)
- label('Leia o QR Code ou use o link',1633,42,gold)
- label(url.replace('https://',''),1698,35,white,400)
+ c.drawImage(qr,345,1196,390,390)
 }
 })();
