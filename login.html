@@ -18,7 +18,7 @@ body{position:relative;isolation:isolate;overflow-x:hidden}
 <label for="regEmail">Seu e-mail *</label><input id="regEmail" type="email" required autocomplete="email" placeholder="voce@empresa.com">
 <label for="regPassword">Crie sua senha *</label><input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
 <div class="menux-terms-summary"><strong>Antes de começar</strong><p>15 dias grátis, sem cobrança automática. Após o teste, a loja fica fechada para novos pedidos até contratar. Assinaturas pagas têm 7 dias de tolerância após o vencimento; no 8º dia de atraso, os pedidos são suspensos.</p></div><div class="menux-terms-accept"><input type="checkbox" id="regTerms" required><label for="regTerms">Li e aceito os <a href="termos.html#termos" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e declaro ciência da <a href="termos.html#privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>.</label></div><button type="submit" class="widebtn">Começar meus 15 dias grátis</button>
-</form><p class="muted smallnote">Sem cobrança automática. Após 15 dias, a loja ficará fechada e o painel em modo de visualização até a contratação. Seus dados serão preservados.</p></section><p id="message" class="error" role="alert"></p><div class="switch-auth"><span id="loginHint">Ainda não conhece a MENUX?</span> <button type="button" id="toggleRegister" class="linklike">Começar teste gratuito</button></div><a class="auth-back" href="index.html">← Voltar ao site da MENUX</a></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="config.js"></script><script>function client(){const c=window.MENUX_CONFIG||{};if(!c.supabaseUrl?.startsWith('https://')||!c.supabaseAnonKey||c.supabaseAnonKey.startsWith('COLE_'))throw Error('Configure o arquivo config.js com a URL e a chave pública do Supabase.');return window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey)}const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));</script><script>
+</form><p class="muted smallnote">Sem cobrança automática. Após 15 dias, a loja ficará fechada e o painel em modo de visualização até a contratação. Seus dados serão preservados.</p></section><p id="message" class="error" role="alert"></p><div class="switch-auth"><span id="loginHint">Ainda não conhece a MENUX?</span> <button type="button" id="toggleRegister" class="linklike">Começar teste gratuito</button></div><a class="auth-back" href="parceiros.html">Seja parceiro da MENUX</a><a class="auth-back" href="index.html">← Voltar ao site da MENUX</a></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="config.js"></script><script>function client(){const c=window.MENUX_CONFIG||{};if(!c.supabaseUrl?.startsWith('https://')||!c.supabaseAnonKey||c.supabaseAnonKey.startsWith('COLE_'))throw Error('Configure o arquivo config.js com a URL e a chave pública do Supabase.');return window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey)}const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));</script><script>
 let sb;
 const $=id=>document.getElementById(id);
 const msg=(text,ok=false)=>{ $('message').textContent=text; $('message').className=ok?'ok':'error';};
@@ -32,9 +32,14 @@ async function route(){
  if(admins?.length){location.replace('master.html');return true;}
  const {data:members,error:me}=await sb.from('restaurant_members').select('restaurant_id').eq('user_id',user.id).limit(1);if(me)throw me;
  if(!members?.length){
+   const {data:partner,error:pe}=await sb.from('menux_partners').select('user_id').eq('user_id',user.id).maybeSingle();
+   if(pe) throw pe;
+   if(partner||user.user_metadata?.menux_partner_request){location.replace('parceiros.html');return true;}
    const meta=user.user_metadata||{};
    if(meta.menux_demo_request===true){
-     const {error:re}=await sb.rpc('menux_register_demo',{p_store_name:meta.menux_store_name,p_whatsapp:meta.menux_whatsapp});
+     const code=meta.menux_ref;
+     const {error:re}=await sb.rpc(code?'menux_demo_indicado':'menux_register_demo',{...(code?{codigo:code}:{}),p_store_name:meta.menux_store_name,p_whatsapp:meta.menux_whatsapp});
+     if(!re)sessionStorage.removeItem('menuxRef');
      if(re)throw Error('Não foi possível preparar a demonstração: '+re.message);
    }else return false;
  }
@@ -63,7 +68,7 @@ $('registerForm').addEventListener('submit',async e=>{
    if(password.length<8)throw Error('A senha precisa ter no mínimo 8 caracteres.');
    if(!$('regTerms').checked)throw Error('Leia e aceite os Termos de Uso antes de continuar.');
     msg('Criando sua conta...');
-   const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:new URL('login.html',location.href).href,data:{menux_demo_request:true,menux_store_name:store,menux_whatsapp:phone,menux_terms_version:"1.0",menux_terms_accepted_at:new Date().toISOString(),menux_privacy_acknowledged:true}}});
+   const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:new URL('login.html',location.href).href,data:{menux_ref:sessionStorage.getItem("menuxRef")||null,menux_demo_request:true,menux_store_name:store,menux_whatsapp:phone,menux_terms_version:"1.0",menux_terms_accepted_at:new Date().toISOString(),menux_privacy_acknowledged:true}}});
    if(error)throw error;
    if(data.session){await route();msg('Conta criada! Preparando seu painel...',true);}
    else{msg('Cadastro recebido. Verifique seu e-mail para confirmar a conta; depois entre aqui com seu e-mail e senha.',true);}
