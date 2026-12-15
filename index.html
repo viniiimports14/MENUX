@@ -63,7 +63,7 @@ const home=!!document.getElementById('inicio');
 const links=document.querySelectorAll('a[href*="login.html"]');
 function propagar(ref){
 if(ref)sessionStorage.setItem('menuxRef',ref);else sessionStorage.removeItem('menuxRef');
-for(const link of links){const u=new URL(link.href);if(ref)u.searchParams.set('ref',ref);else u.searchParams.delete('ref');link.href=u.href}
+for(const link of links){const u=new URL(link.href);if(ref){u.searchParams.set('ref',ref);u.searchParams.set('v','indicacao2')}else u.searchParams.delete('ref');link.href=u.href}
 }
 const chave=mxCodigo.trim().replace(/^@/,'');
 const valida=/^(?:[A-Za-z0-9_.]{1,30}|[a-f0-9]{32})$/i.test(chave);
