@@ -108,11 +108,13 @@ async function story(canvas,name,url){
  label('CARDÁPIO DIGITAL',799,32,'#755420',800)
  label('15 dias grátis',924,105,ink,800)
  label('Experimente na sua loja',1003,46,'#51442c',400)
- rect(295,1146,490,490,32,'#fff')
+ rect(295,1124,490,490,32,'#fff')
  if(typeof QRCode==='undefined')throw Error('QR')
  const host=document.createElement('div')
  new QRCode(host,{text:url,width:390,height:390,colorDark:'#101010',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})
  const qr=host.querySelector('canvas');if(!qr)throw Error('QR')
- c.drawImage(qr,345,1196,390,390)
+ c.drawImage(qr,345,1174,390,390)
+ label('Escaneie o QR Code',1678,46,gold,800)
+ label('para acessar o site e cadastrar sua loja.',1731,37,white,400)
 }
 })();
