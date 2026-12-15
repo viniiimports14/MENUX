@@ -51,6 +51,7 @@ if(!mxConfirmada){
 propagar(null);mxBox.textContent='Indicação inválida ou inativa.';return;
 }
 propagar(mxConfirmada);
+document.querySelector('.partner-cta small')?.remove();
 if(home&&new URLSearchParams(location.search).has('ref')){const u=new URL(location.href);u.searchParams.set('ref',mxConfirmada);history.replaceState(null,'',u)}
 mxBox.textContent='Indicação de @'+mxConfirmada;
 }catch(err){mxConfirmada=null;mxBox.innerHTML='Não foi possível verificar a indicação. <a href="">Tentar novamente</a>';mxBox.querySelector('a').onclick=e=>{e.preventDefault();location.reload()};return false}
