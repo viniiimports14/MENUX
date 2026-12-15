@@ -4,7 +4,7 @@ const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),date=v=>new Date(v).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})
 const state={pending:'Em análise',active:'Ativo',suspended:'Suspenso',demo:'Demonstração',trial:'Teste',paused:'Pausada',expired:'Vencida',cancelled:'Cancelada',blocked:'Bloqueada',past_due:'Em atraso',canceled:'Cancelada'}
 async function read(req){const {data,error}=await req;if(error)throw error;return data}
-function warn(e){if(master)alert(e.message);else el('aviso').textContent=e.message}
+function warn(e){if(e.code==='23505')e=Error('Este Instagram ou cadastro já está vinculado a outro parceiro. Confira os dados antes de ativar.');if(master)alert(e.message);else el('aviso').textContent=e.message}
 root.insertAdjacentHTML('beforebegin','<style>#parcerias{overflow-wrap:anywhere}#parcerias article{padding:20px;border:1px solid #554733;border-radius:18px;margin:16px 0;background:#191919;color:#f7f4eb}#parcerias .prrow{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff17}#parcerias .prrow>span{flex:1 1 145px}#parcerias b{color:#efca80;font-size:1.18em}#parcerias input,#parcerias select{width:auto;max-width:100%;padding:10px}#parcerias button{width:auto;padding:10px 14px;cursor:pointer}#parcerias h2{margin:6px 0}#parcerias small{color:#c4beb2}</style>')
 let uid
 async function render(){
@@ -13,12 +13,12 @@ if(!master&&!people.length){form.hidden=false;return}
 const [refs,credits]=await Promise.all([read(db.rpc('menux_indicacoes')),read(db.from('menux_partner_commissions').select('*').order('created_at',{ascending:false}))])
 const sum=arr=>money(arr.reduce((s,x)=>s+Number(x.commission_amount),0))
 root.innerHTML='<div class="prrow"><span>'+(master?people.length+' parceiros · '+people.filter(p=>p.status==='pending').length+' em análise':'Meu painel')+'</span><button data-action="reload">Atualizar</button></div>'+people.map(p=>{
-const stores=refs.filter(r=>r.parceiro===p.user_id),list=credits.filter(c=>c.partner_id===p.user_id),link=new URL('index.html?ref='+encodeURIComponent(p.referral_code),location.href).href
+const stores=refs.filter(r=>r.parceiro===p.user_id),list=credits.filter(c=>c.partner_id===p.user_id),link=new URL('./?ref='+encodeURIComponent(p.instagram.trim().replace(/^@/,'').toLowerCase()),location.href).href
 return '<article data-id="'+p.user_id+'"><small>'+state[p.status]+' · Desde '+date(p.created_at)+'</small><h2>'+escape(p.full_name)+'</h2><b>'+p.commission_pct+'% por mensalidade</b>'+
 (master?'<p>'+escape(p.instagram)+' · WhatsApp '+escape(p.whatsapp)+'<br>Pix · '+escape(p.pix_key)+'</p><div class="prrow"><select aria-label="Situação">'+['pending','active','suspended'].map(k=>'<option value="'+k+'" '+(p.status===k?'selected':'')+'>'+state[k]+'</option>').join('')+'</select><label> Comissão (%) <input type="number" min="0" max="100" step=".01" required value="'+p.commission_pct+'"></label><button data-action="save">Salvar</button></div>':'')+
-(p.status==='active'?'<div class="prrow"><span>'+escape(link)+'</span><button data-action="copy">Copiar link</button></div>':master?'':p.status==='pending'?'<p>Seu link ficará disponível após a aprovação da MENUX.</p>':'<p>Parceria suspensa. Entre em contato com a MENUX.</p>')+
+(p.status==='active'?'<div class="prrow"><span>'+escape(link)+'</span><button data-action="copy">Copiar link</button></div><p>Quando uma loja concluir o cadastro pelo link, ela aparecerá abaixo. A comissão é gerada a cada mensalidade confirmada pela MENUX, enquanto a parceria estiver ativa.</p>':master?'':p.status==='pending'?'<p>Seu link ficará disponível após a aprovação da MENUX.</p>':'<p>Parceria suspensa. Entre em contato com a MENUX.</p>')+
 '<div class="prrow"><span>Lojas indicadas<br><b>'+stores.length+'</b></span><span>A receber<br><b>'+sum(list.filter(c=>!c.settled_at))+'</b></span><span>Recebido<br><b>'+sum(list.filter(c=>c.settled_at))+'</b></span></div><details '+(master?'':'open')+'><summary>Indicações e comissões</summary>'+
-(stores.map(r=>'<div class="prrow"><span>'+escape(r.loja)+'</span>'+date(r.desde)+' · '+escape(state[r.situacao]||r.situacao||'Sem plano')+'</div>').join('')||'<p>Ainda sem indicações.</p>')+
+(stores.map(r=>'<div class="prrow"><span>'+escape(r.loja)+'<br><small style="color:#a7e4b6">✓ Cadastro confirmado</small><br><small>'+ (list.some(c=>c.restaurant_id===r.restaurante)?'Comissão gerada · '+sum(list.filter(c=>c.restaurant_id===r.restaurante)):'Nenhuma comissão gerada')+'</small></span>'+date(r.desde)+' · '+escape(state[r.situacao]||r.situacao||'Sem plano')+'</div>').join('')||'<p>Ainda sem indicações.</p>')+
 '<h3>Histórico de comissões</h3>'+(list.map(c=>'<div class="prrow"><span>'+escape(stores.find(r=>r.restaurante===c.restaurant_id)?.loja||'Loja')+' · '+date(c.created_at)+'<br><small>'+money(c.payment_amount)+' × '+c.commission_pct+'%</small></span><b>'+money(c.commission_amount)+'</b>'+(c.settled_at?'Pago em '+date(c.settled_at)+' '+escape(c.settlement_reference):master?'<button data-action="settle" data-pay="'+c.payment_id+'">Marcar como pago</button>':'A receber')+'</div>').join('')||'<p>Nenhuma mensalidade confirmada.</p>')+'</details></article>'
 }).join('')
 }
@@ -56,6 +56,7 @@ e.preventDefault();const b=e.submitter;b.disabled=true
 try{
 const f=Object.fromEntries(new FormData(form)),full_name=f.full_name.trim(),whatsapp=f.whatsapp.replace(/\D/g,''),instagram=f.instagram.trim(),pix_key=f.pix_key.trim()
 if(!/^\S+\s+\S+/.test(full_name)||whatsapp.length!==11||!instagram||!pix_key)throw Error('Confira o nome completo, WhatsApp com 11 dígitos, Instagram e chave Pix.')
+if(!/^@?[a-zA-Z0-9_.]{1,30}$/.test(instagram))throw Error('Informe só o nome de usuário do Instagram, por exemplo @sualoja.')
 if(!uid){
 if(f.senha!==f.confirmar)throw Error('As senhas não coincidem.')
 const data=await read(db.auth.signUp({email:f.email.trim(),password:f.senha,options:{emailRedirectTo:new URL('parceiros.html',location.href).href,data:{menux_partner_request:true}}}))
