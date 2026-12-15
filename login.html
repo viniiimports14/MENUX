@@ -18,7 +18,7 @@ body{position:relative;isolation:isolate;overflow-x:hidden}
 <label for="regEmail">Seu e-mail *</label><input id="regEmail" type="email" required autocomplete="email" placeholder="voce@empresa.com">
 <label for="regPassword">Crie sua senha *</label><input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
 <div class="menux-terms-summary"><strong>Antes de começar</strong><p>15 dias grátis, sem cobrança automática. Após o teste, a loja fica fechada para novos pedidos até contratar. Assinaturas pagas têm 7 dias de tolerância após o vencimento; no 8º dia de atraso, os pedidos são suspensos.</p></div><div class="menux-terms-accept"><input type="checkbox" id="regTerms" required><label for="regTerms">Li e aceito os <a href="termos.html#termos" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e declaro ciência da <a href="termos.html#privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>.</label></div><button type="submit" class="widebtn">Começar meus 15 dias grátis</button>
-</form><p class="muted smallnote">Sem cobrança automática. Após 15 dias, a loja ficará fechada e o painel em modo de visualização até a contratação. Seus dados serão preservados.</p></section><p id="message" class="error" role="alert"></p><div class="switch-auth"><span id="loginHint">Ainda não conhece a MENUX?</span> <button type="button" id="toggleRegister" class="linklike">Começar teste gratuito</button></div><a class="auth-back" href="index.html">← Voltar ao site da MENUX</a></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="config.js"></script><script>function client(){const c=window.MENUX_CONFIG||{};if(!c.supabaseUrl?.startsWith('https://')||!c.supabaseAnonKey||c.supabaseAnonKey.startsWith('COLE_'))throw Error('Configure o arquivo config.js com a URL e a chave pública do Supabase.');return window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey)}const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));</script><script>
+</form><p class="muted smallnote">Sem cobrança automática. Após 15 dias, a loja ficará fechada e o painel em modo de visualização até a contratação. Seus dados serão preservados.</p></section><p id="message" class="error" role="alert"></p><div class="switch-auth"><span id="loginHint">Ainda não conhece a MENUX?</span> <button type="button" id="toggleRegister" class="linklike">Começar teste gratuito</button></div><a class="auth-back" href="partners.html">Quero ser um parceiro MENUX</a><a class="auth-back" href="index.html">← Voltar ao site da MENUX</a></main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="config.js"></script><script>function client(){const c=window.MENUX_CONFIG||{};if(!c.supabaseUrl?.startsWith('https://')||!c.supabaseAnonKey||c.supabaseAnonKey.startsWith('COLE_'))throw Error('Configure o arquivo config.js com a URL e a chave pública do Supabase.');return window.supabase.createClient(c.supabaseUrl,c.supabaseAnonKey)}const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));</script><script>
 let sb;
 const $=id=>document.getElementById(id);
 const msg=(text,ok=false)=>{ $('message').textContent=text; $('message').className=ok?'ok':'error';};
@@ -36,7 +36,12 @@ async function route(){
    if(meta.menux_demo_request===true){
      const {error:re}=await sb.rpc('menux_register_demo',{p_store_name:meta.menux_store_name,p_whatsapp:meta.menux_whatsapp});
      if(re)throw Error('Não foi possível preparar a demonstração: '+re.message);
-   }else return false;
+   }else {
+ const {data:partner,error:pe}=await sb.from('menux_partners').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(pe)throw pe;
+ if(partner){location.replace('partners.html');return true;}
+ return false;
+ }
  }
  location.replace('lojista.html');return true;
 }
