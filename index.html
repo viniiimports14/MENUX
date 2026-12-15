@@ -84,6 +84,7 @@ propagar(null);document.documentElement.classList.remove('mx-indicado');mxBox.te
 propagar(mxConfirmada);
 if(new URLSearchParams(location.search).has('ref')){const u=new URL(location.href);u.searchParams.set('ref',mxConfirmada);history.replaceState(null,'',u)}
 if(!mxLoja)mxBox.textContent='Indicação de @'+mxConfirmada;
+const oferta=document.createElement('div');oferta.style.cssText='margin:7px 0 10px;padding:10px 13px;border-radius:10px;border:1px solid #aa8444;background:#2a2216;color:#ffe1a0;font:600 15px/1.4 system-ui;letter-spacing:normal;text-transform:none;max-width:450px';oferta.textContent='15 dias grátis + 5% de desconto nas 3 primeiras mensalidades';mxBox.after(oferta);
 }catch(err){mxConfirmada=null;mxBox.innerHTML='Não foi possível verificar a indicação. <a href="">Tentar novamente</a>';mxBox.querySelector('a').onclick=e=>{e.preventDefault();location.reload()};return false}
 })();})()</script></body>
 </html>
