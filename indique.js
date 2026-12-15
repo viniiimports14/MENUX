@@ -4,15 +4,15 @@ const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAl
 function simulate(d){
  const slider=el('ixRange'),base=Math.round(Number(d.base)*100)
  function update(){
-  const shops=Number(slider.value),pct=shops*5
+  const shops=Number(slider.value),pct=Math.min(100,shops*5+(d.parcela?5:0))
   const price=Math.round(base*(100-pct)/100)
   const label=shops+(shops===1?' loja pagante':' lojas pagantes')
-  slider.style.setProperty('--ix-fill',pct+'%')
+  slider.style.setProperty('--ix-fill',shops*5+'%')
   el('ixTarget').textContent=label
   el('ixSimPct').textContent=pct+'%'
   el('ixSimSaving').textContent=money((base-price)/100)
   el('ixSimPrice').textContent=money(price/100)
-  el('ixSimMessage').textContent=shops===20?'Mensalidade grátis enquanto as 20 lojas estiverem ativas e pagantes.':'Simulação com o valor do seu plano. Sua cobrança não muda ao arrastar.'
+  el('ixSimMessage').textContent=shops===20?'Mensalidade grátis enquanto as 20 lojas estiverem ativas e pagantes.':d.parcela?'Inclui os 5% de boas-vindas da mensalidade '+d.parcela+' de 3. Sua cobrança não muda ao arrastar.':'Simulação com o valor do seu plano. Sua cobrança não muda ao arrastar.'
   slider.setAttribute('aria-valuetext',label+', '+pct+'% de desconto, mensalidade de '+money(price/100))
  }
  slider.addEventListener('input',update)
@@ -31,15 +31,15 @@ window.menuxIndique=async()=>{
  if(error)throw error
  if(!d.dono){box.innerHTML='<div class="card">Apenas o titular da loja pode consultar as indicações.</div>';return}
  const url='https://menuxdelivery.com.br/?indica='+encodeURIComponent(slug)
- const invite='Aqui na '+name+' usamos a MENUX para organizar o cardápio e os pedidos. Quer experimentar na sua loja? Você tem 15 dias grátis. '+url
+ const invite='Aqui na '+name+' usamos a MENUX para organizar o cardápio e os pedidos. Quer experimentar na sua loja? Pelo meu link, você ganha 15 dias grátis e 5% de desconto nas 3 primeiras mensalidades. '+url
  const n=d.lojas.filter(x=>x.pagante).length
  const enabled=d.ativa&&!!slug
  box.innerHTML=`<div class="ixGrid"><div><div class="ixHero">
  <div class="ixTag">MENUX &nbsp; / &nbsp; INDICAÇÕES</div>
  <h2>Indique e economize</h2>
- <p>Cada loja que você indicar diretamente vale <b>5% de desconto</b> enquanto ela estiver ativa e pagante. Com 20, sua mensalidade pode chegar a zero.</p>
+ <p>Cada loja que você indicar diretamente vale <b>5% de desconto</b> na sua próxima renovação após o primeiro pagamento confirmado, enquanto ela estiver ativa e pagante. Quem se cadastrar pelo seu link ganha 5% nas três primeiras mensalidades.</p>
  <div class="ixScore" style="flex-wrap:nowrap"><strong id="ixPct">${d.pct}%</strong><div>de desconto<br><small id="ixCount">${n} de 20 lojas pagantes para zerar a mensalidade</small></div></div>
- <div class="ixMeter" aria-hidden="true">${Array.from({length:20},(_,i)=>'<i class="'+(i<d.pct/5?'on':'')+'"></i>').join('')}</div>
+ <small>${d.parcela?'Boas-vindas · '+d.parcela+'/3 · 5% + '+d.recorrente+'% por indicações. Limite total de 100%.':''}</small><div class="ixMeter" aria-hidden="true">${Array.from({length:20},(_,i)=>'<i class="'+(i<(d.recorrente??d.pct)/5?'on':'')+'"></i>').join('')}</div>
  <div class="ixStats"><div>Valor do plano<b>${money(d.base)}</b></div><div>Economia<b id="ixSaving">${money(Math.round(d.base*100)/100-d.total)}</b></div><div><span id="ixLabel">Próxima mensalidade</span><b id="ixPrice">${money(d.total)}</b></div></div>
  <small id="ixNote">${d.pendente!=null?'Pix em análise de '+money(d.pendente)+'. O desconto vale para a próxima cobrança.':d.pct===100?'Renovação automática sem Pix se o desconto continuar em 100% no vencimento.':'Estimativa de hoje. O valor acompanha as indicações pagantes na renovação.'}</small>
  ${d.livre?'<p>Ciclo gratuito até '+safe(d.livre.split('-').reverse().join('/'))+'.</p>':''}</div>
@@ -105,9 +105,10 @@ async function story(canvas,name,url){
  label('usamos a MENUX',562,84,gold,800)
  label('para organizar o cardápio e os pedidos.',635,43,white,400)
  rect(108,724,864,344,44,'#fff8e9')
- label('CARDÁPIO DIGITAL',799,32,'#755420',800)
- label('15 dias grátis',924,105,ink,800)
- label('Experimente na sua loja',1003,46,'#51442c',400)
+ label('BENEFÍCIO POR INDICAÇÃO',787,30,'#755420',800)
+ label('15 dias grátis',892,94,ink,800)
+ label('+ 5% de desconto',969,55,'#815716',800)
+ label('nas 3 primeiras mensalidades',1025,40,ink,400)
  rect(295,1124,490,490,32,'#fff')
  if(typeof QRCode==='undefined')throw Error('QR')
  const host=document.createElement('div')
