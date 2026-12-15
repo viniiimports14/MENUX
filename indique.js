@@ -1,6 +1,57 @@
 (()=>{
 const el=id=>document.getElementById(id),money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),date=s=>new Date(s).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+function simulate(d){
+ const bar=el('ixSim'),segments=Array.from(bar.children),base=Math.round(Number(d.base)*100)
+ const ids=['ixPct','ixCount','ixSaving','ixPrice','ixLabel','ixHint','ixNote']
+ const original=ids.map(id=>el(id).textContent)
+ let value=null,timer
+ function paint(k){
+  segments.forEach((s,i)=>{s.classList.toggle('on',i<k);s.classList.toggle('ixPoint',value!==null&&i===k-1)})
+  bar.setAttribute('aria-valuenow',String(k))
+ }
+ function reset(){
+  clearTimeout(timer);value=null
+  ids.forEach((id,i)=>el(id).textContent=original[i])
+  bar.removeAttribute('data-preview');bar.removeAttribute('aria-valuetext')
+  paint(d.pct/5)
+ }
+ function preview(k){
+  k=Math.max(0,Math.min(20,k))
+  if(value===k)return
+  value=k
+  const pct=k*5,price=Math.round(base*(100-pct)/100)
+  const shops=k+(k===1?' loja pagante':' lojas pagantes')
+  bar.setAttribute('data-preview','')
+  paint(k)
+  el('ixPct').textContent=pct+'%'
+  el('ixCount').textContent='Simulação · '+shops
+  el('ixSaving').textContent=money((base-price)/100)
+  el('ixPrice').textContent=money(price/100)
+  el('ixLabel').textContent='Mensalidade simulada'
+  el('ixHint').textContent=k===20?'20 indicações pagantes · Mensalidade grátis!':shops+' · '+pct+'% de desconto'
+  el('ixNote').textContent='Simulação. Seu desconto atual é de '+d.pct+'%.'
+  bar.setAttribute('aria-valuetext',shops+', '+pct+'% de desconto, mensalidade de '+money(price/100))
+ }
+ function point(e){
+  const r=bar.getBoundingClientRect()
+  if(!r.width)return
+  clearTimeout(timer)
+  preview(1+Math.floor(20*(e.clientX-r.left)/r.width))
+ }
+ bar.onpointerenter=e=>{if(e.pointerType==='mouse')point(e)}
+ bar.onpointermove=point
+ bar.onpointerdown=e=>{point(e);if(e.pointerType!=='mouse')bar.setPointerCapture?.(e.pointerId)}
+ bar.onpointerleave=e=>{if(e.pointerType==='mouse')reset()}
+ bar.onpointerup=e=>{if(e.pointerType!=='mouse')timer=setTimeout(()=>{if(bar.isConnected)reset()},6000)}
+ bar.onpointercancel=bar.onblur=reset
+ bar.onkeydown=e=>{
+  if(e.key==='Escape'){reset();return}
+  const k=value??d.pct/5
+  const next={ArrowRight:k+1,ArrowUp:k+1,ArrowLeft:k-1,ArrowDown:k-1,Home:0,End:20}[e.key]
+  if(typeof next==='number'){e.preventDefault();clearTimeout(timer);preview(next)}
+ }
+}
 let seq=0
 window.menuxIndique=async()=>{
  const box=el('indique'),token=++seq
@@ -20,10 +71,23 @@ window.menuxIndique=async()=>{
  <div class="ixTag">MENUX &nbsp; / &nbsp; INDICAÇÕES</div>
  <h2>Indique e economize</h2>
  <p>Cada loja que você indicar diretamente vale <b>5% de desconto</b> enquanto ela estiver ativa e pagante. Com 20, sua mensalidade pode chegar a zero.</p>
- <div class="ixScore"><strong>${d.pct}%</strong><div>de desconto<br><small>${n} de 20 lojas pagantes para zerar a mensalidade</small></div></div>
- <div class="ixMeter" aria-hidden="true">${Array.from({length:20},(_,i)=>'<i class="'+(i<d.pct/5?'on':'')+'"></i>').join('')}</div>
- <div class="ixStats"><div>Valor do plano<b>${money(d.base)}</b></div><div>Economia<b>${money(Math.round(d.base*100)/100-d.total)}</b></div><div>Próxima mensalidade<b>${money(d.total)}</b></div></div>
- <small>${d.pendente!=null?'Pix em análise de '+money(d.pendente)+'. O desconto vale para a próxima cobrança.':d.pct===100?'Renovação automática sem Pix se o desconto continuar em 100% no vencimento.':'Estimativa de hoje. O valor acompanha as indicações pagantes na renovação.'}</small>
+ <div class="ixScore" style="flex-wrap:nowrap"><strong id="ixPct">${d.pct}%</strong><div>de desconto<br><small id="ixCount">${n} de 20 lojas pagantes para zerar a mensalidade</small></div></div>
+ <style>
+#indique #ixSim{cursor:pointer;align-items:center;height:42px;margin:0 -2px;touch-action:pan-y;user-select:none;gap:4px;border-radius:6px}
+#indique #ixSim:focus-visible{outline:2px solid #efc370;outline-offset:2px}
+#indique #ixSim i{pointer-events:none;transition:background .1s,transform .12s}
+#indique #ixSim i.ixPoint{background:#ffe5a9;box-shadow:0 0 10px #efc37080;transform:scaleY(1.5)}
+#indique #ixHint{font-size:12px;margin:0 0 18px;line-height:1.4}
+#indique #ixSim[data-preview]+#ixHint{color:#ffda8b}
+#indique .ixStats b,#indique #ixPct{font-variant-numeric:tabular-nums}
+#indique #ixPct{font-size:clamp(36px,6vw,56px)}
+#indique .ixScore>div{min-width:0}
+#indique .ixScore small{min-height:3.1em}
+@media(max-width:540px){#indique #ixSim{gap:2px}#indique .ixScore{gap:10px}#indique #ixHint{min-height:2.8em}}
+</style>
+<div class="ixMeter" id="ixSim" role="slider" tabindex="0" aria-label="Simular desconto por número de lojas pagantes" aria-valuemin="0" aria-valuemax="20" aria-valuenow="${d.pct/5}">${Array.from({length:20},(_,i)=>'<i class="'+(i<d.pct/5?'on':'')+'"></i>').join('')}</div>
+ <small id="ixHint">Passe o mouse ou toque na barra para simular.</small><div class="ixStats"><div>Valor do plano<b>${money(d.base)}</b></div><div>Economia<b id="ixSaving">${money(Math.round(d.base*100)/100-d.total)}</b></div><div><span id="ixLabel">Próxima mensalidade</span><b id="ixPrice">${money(d.total)}</b></div></div>
+ <small id="ixNote">${d.pendente!=null?'Pix em análise de '+money(d.pendente)+'. O desconto vale para a próxima cobrança.':d.pct===100?'Renovação automática sem Pix se o desconto continuar em 100% no vencimento.':'Estimativa de hoje. O valor acompanha as indicações pagantes na renovação.'}</small>
  ${d.livre?'<p>Ciclo gratuito até '+safe(d.livre.split('-').reverse().join('/'))+'.</p>':''}</div>
  <div class="card ixList"><div class="ixLine"><h3>Suas indicações (${d.lojas.length})</h3><button class="btn" id="ixRefresh">Atualizar</button></div>
  ${d.lojas.map(t=>'<div class="ixLine"><div>'+safe(t.nome)+'<br><small>Cadastro em '+date(t.desde)+'</small></div><strong class="'+(t.pagante?'ixPaid':'')+'">'+(t.pagante?'Pagante':'Sem desconto')+'</strong></div>').join('')||'<p>Os cadastros pelo seu link aparecerão aqui.</p>'}
@@ -34,6 +98,7 @@ window.menuxIndique=async()=>{
  <h3>Story para o Instagram</h3><canvas id="ixArt" width="1080" height="1920" aria-label="Prévia do Story da sua loja"></canvas>
  <button class="btn primary" id="ixSave" disabled>Baixar Story</button><button class="btn" id="ixSend" hidden>Compartilhar imagem</button>
  <small>Publique a imagem nos Stories. Para receber cliques, adicione a figurinha Link e cole seu link de indicação.</small><p role="status" id="ixMsg"></p>`:'<h3>Link de indicação</h3><p>Disponível para lojas com assinatura ativa e em dia.</p>'}</div></div>`
+ simulate(d)
  el('ixRefresh').onclick=window.menuxIndique
  if(!enabled)return
  el('ixCopy').onclick=async e=>{try{await navigator.clipboard.writeText(url);e.target.textContent='Link copiado ✓'}catch{prompt('Copie seu link de indicação',url)}}
