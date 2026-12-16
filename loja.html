@@ -313,34 +313,7 @@ window.mxFees={
  },
  label(rule){return !rule?'':rule.type==='percent'?String(rule.value).replace('.',',')+'%':Number(rule.value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 };
-</script><script>
-window.mxRouteBox=function(id,address,refresh){
- const box=document.getElementById(id),btn=box.querySelector('button'),out=box.querySelector('[role=status]'),tip=box.querySelector('small');
- let quote=null,version=0,api,slug;
- const fmt=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
- function clear(){quote=null;version++;out.textContent='';btn.disabled=false;}
- function current(){try{return quote&&Date.now()<quote.expiry&&quote.address===address()?quote:null}catch{return null}}
- btn.onclick=async()=>{
-  clear();const v=version;btn.disabled=true;out.textContent='Calculando o trajeto...';refresh();
-  try{
-   const addr=address();if(addr.length<8)throw Error('Preencha o endereço completo.');
-   const {data,error}=await api.functions.invoke('menux-route',{body:{slug,address:addr}});
-   if(v!==version)return;
-   if(error||!data?.id)throw Error(data?.error||'Falha ao consultar a rota. Tente novamente.');
-   if(addr!==address())throw Error('O endereço mudou. Calcule novamente.');
-   const name='Trajeto de '+(data.meters/1000).toLocaleString('pt-BR',{maximumFractionDigits:3})+' km';
-   quote={...data,name,address:addr,expiry:Date.now()+14*60000};
-   out.textContent=name+' · Entrega '+fmt(data.delivery_fee)+' · Google Maps';
-   setTimeout(()=>{if(version===v){clear();out.textContent='Cotação expirada. Calcule novamente.';refresh()}},14*60000);
-  }catch(e){if(v===version)out.textContent=e.message}
-  finally{if(v===version){btn.disabled=false;refresh()}}
- };
- return {clear,current,setup(store,client,shop){
-   clear();api=client;slug=shop;box.hidden=!store.km_enabled;
-   if(!box.hidden)tip.textContent=fmt(store.km_rate)+'/km pelas ruas · até '+Number(store.km_limit).toLocaleString('pt-BR')+' km. Ao calcular, o endereço é enviado ao Google Maps.';
- }};
-};
-</script><style>#mxRouteBox[hidden],#mxManualRoute[hidden],#mxLocalityWrap[hidden],#mxRouteSettings[hidden]{display:none!important}</style></head><body><header><div class="cover" id="cover"></div><div class="head"><img class="logo" id="logo" alt="Logo da loja"><div><h1 id="name">Carregando loja...</h1><div class="muted" id="description"></div></div></div></header><main class="wrap"><section id="menux-welcome" class="menux-welcome" aria-live="polite"><div><span class="menux-welcome-kicker">BEM-VINDO À NOSSA LOJA</span><h2 id="menux-welcome-title">Olá! Seja bem-vindo(a)!</h2><p id="menux-welcome-detail">Escolha seus favoritos e faça seu pedido.</p></div><button id="menux-my-orders" type="button">📦 Meus pedidos</button><button id="menux-customer-signout" type="button" hidden aria-label="Sair da conta Google">Sair da conta</button></section><div class="notice">Monte seu pedido e finalize diretamente por aqui. Depois, se desejar, envie uma cópia pelo WhatsApp.</div><section id="menux-public-loyalty" class="menux-public-loyalty" hidden aria-labelledby="menux-public-loyalty-title"><h2 id="menux-public-loyalty-title">🎁 Programa de fidelidade</h2><div id="menux-public-loyalty-list" aria-live="polite"></div><div id="menux-loyalty-account" class="menux-loyalty-account" aria-live="polite"><p>Entre com sua conta Google para ver suas compras concluídas e recompensas.</p></div><p class="menux-public-loyalty-note">Compras associadas à sua conta e concluídas pela loja contam para a meta. Recompensas de desconto e frete grátis são emitidas após atingir a meta; brindes físicos ainda não estão disponíveis.</p></section><div class="menux-closed-banner" id="menux-closed-banner" role="status" hidden><strong>🔒 Loja fechada no momento</strong><p id="menux-closed-message">Confira nossos horários e volte quando estivermos abertos.</p><span>O cardápio continua disponível para consulta. Novos pedidos estão desativados.</span></div><div id="menux-store-contact" hidden><button id="menux-contact-open" type="button" aria-haspopup="dialog" aria-controls="menux-contact-modal">📍 Onde estamos · Contato</button></div>
+</script></head><body><header><div class="cover" id="cover"></div><div class="head"><img class="logo" id="logo" alt="Logo da loja"><div><h1 id="name">Carregando loja...</h1><div class="muted" id="description"></div></div></div></header><main class="wrap"><section id="menux-welcome" class="menux-welcome" aria-live="polite"><div><span class="menux-welcome-kicker">BEM-VINDO À NOSSA LOJA</span><h2 id="menux-welcome-title">Olá! Seja bem-vindo(a)!</h2><p id="menux-welcome-detail">Escolha seus favoritos e faça seu pedido.</p></div><button id="menux-my-orders" type="button">📦 Meus pedidos</button><button id="menux-customer-signout" type="button" hidden aria-label="Sair da conta Google">Sair da conta</button></section><div class="notice">Monte seu pedido e finalize diretamente por aqui. Depois, se desejar, envie uma cópia pelo WhatsApp.</div><section id="menux-public-loyalty" class="menux-public-loyalty" hidden aria-labelledby="menux-public-loyalty-title"><h2 id="menux-public-loyalty-title">🎁 Programa de fidelidade</h2><div id="menux-public-loyalty-list" aria-live="polite"></div><div id="menux-loyalty-account" class="menux-loyalty-account" aria-live="polite"><p>Entre com sua conta Google para ver suas compras concluídas e recompensas.</p></div><p class="menux-public-loyalty-note">Compras associadas à sua conta e concluídas pela loja contam para a meta. Recompensas de desconto e frete grátis são emitidas após atingir a meta; brindes físicos ainda não estão disponíveis.</p></section><div class="menux-closed-banner" id="menux-closed-banner" role="status" hidden><strong>🔒 Loja fechada no momento</strong><p id="menux-closed-message">Confira nossos horários e volte quando estivermos abertos.</p><span>O cardápio continua disponível para consulta. Novos pedidos estão desativados.</span></div><div id="menux-store-contact" hidden><button id="menux-contact-open" type="button" aria-haspopup="dialog" aria-controls="menux-contact-modal">📍 Onde estamos · Contato</button></div>
 <div id="menux-contact-modal" role="dialog" aria-modal="true" aria-labelledby="menux-contact-heading" hidden>
  <div class="menux-contact-dialog">
   <button id="menux-contact-close" type="button" aria-label="Fechar contato">×</button>
@@ -410,11 +383,11 @@ window.mxRouteBox=function(id,address,refresh){
           <div id="address-block" hidden><label for="delivery-area">Bairro / região de entrega <em>*</em></label><select name="delivery_area_id" id="delivery-area" required disabled><option value="">Carregando regiões...</option></select><p id="delivery-area-info" class="muted" role="status" style="font-size:13px;margin:6px 0"></p><div class="menux-address-fields" role="group" aria-label="Endereço para entrega">
   <div class="menux-saved-address-row"><label for="menux-saved-addresses">Meus endereços salvos</label><div class="premium-saved-controls"><select id="menux-saved-addresses"><option value="">Digitar novo endereço</option></select><button id="menux-address-new" type="button">+ Novo endereço</button></div><div id="premiumSavedSummary" hidden><span id="premiumSavedText"></span><button type="button" id="premiumEditAddress">Editar endereço</button></div></div>
   <div class="menux-cep-row"><label for="menux-cep">CEP <span class="menux-optional">Opcional</span></label><div class="menux-cep-input"><input id="menux-cep" name="cep" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000"><button type="button" id="menux-cep-search">Buscar CEP</button></div><small id="menux-cep-feedback" role="status">Informe o CEP para completar a rua automaticamente. Confirme o endereço antes de enviar.</small></div>
-  <div id="mxLocalityWrap" hidden><label for="mxLocality">Bairro, cidade e UF *</label><input id="mxLocality" maxlength="130" placeholder="Centro, São Pedro da Aldeia, RJ"></div><div class="menux-address-street"><label for="menux-street">Rua / avenida <em>*</em></label><input id="menux-street" name="street" type="text" maxlength="160" autocomplete="address-line1" placeholder="Ex.: Rua das Flores"></div>
+  <div class="menux-address-street"><label for="menux-street">Rua / avenida <em>*</em></label><input id="menux-street" name="street" type="text" maxlength="160" autocomplete="address-line1" placeholder="Ex.: Rua das Flores"></div>
   <div><label for="menux-number">Número <em>*</em></label><input id="menux-number" name="house_number" type="text" maxlength="20" placeholder="Ex.: 125 ou S/N"></div>
   <div><label for="menux-complement">Complemento <span class="menux-optional">Opcional</span></label><input id="menux-complement" name="address_complement" type="text" maxlength="120" autocomplete="address-line2" placeholder="Apto, bloco, casa..."></div>
   <div><label for="menux-reference">Ponto de referência <span class="menux-optional">Opcional</span></label><input id="menux-reference" name="address_reference" type="text" maxlength="160" placeholder="Ex.: Próximo à praça"></div>
-</div><div id="mxRouteBox" style="grid-column:1/-1;margin:10px 0" hidden><small style="display:block;margin-bottom:8px"></small><button type="button" class="btn" style="padding:10px 14px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:700;cursor:pointer">Calcular entrega por km</button><div role="status" style="margin:6px 0;font-weight:600"></div></div><div class="menux-save-address-wrap"><label for="menux-address-save-choice">Deseja salvar este endereço para os próximos pedidos?</label><div id="menux-address-save-choice" class="menux-address-save-choice" role="group" aria-label="Salvar endereço"><button type="button" id="menux-save-address-yes" aria-pressed="false">Sim</button><button type="button" id="menux-save-address-no" aria-pressed="true">Não</button></div><small id="menux-address-save-info">Se entrou com Google, o endereço é salvo na sua conta; sem cadastro, apenas neste navegador.</small></div>
+</div><div class="menux-save-address-wrap"><label for="menux-address-save-choice">Deseja salvar este endereço para os próximos pedidos?</label><div id="menux-address-save-choice" class="menux-address-save-choice" role="group" aria-label="Salvar endereço"><button type="button" id="menux-save-address-yes" aria-pressed="false">Sim</button><button type="button" id="menux-save-address-no" aria-pressed="true">Não</button></div><small id="menux-address-save-info">Se entrou com Google, o endereço é salvo na sua conta; sem cadastro, apenas neste navegador.</small></div>
 <input id="menux-delivery-address" name="delivery_address" type="hidden"></div>
         </section>
         <section class="menux-checkout-section">
@@ -479,7 +452,7 @@ document.getElementById('products').addEventListener('click',e=>{
 },true);
 </script><script>
 let publicProducts=[];let checkoutSb=null,checkoutSlug=null,storeWhatsapp="",cart=[];let menuxDeliveryAreas=[];let menuxAreasReady=false;const brl=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v)||0);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-(async()=>{try{const slug=window.menuxPublicSlug;if(!slug||!/^[a-z0-9-]+$/.test(slug))throw Error('Link da loja inválido.');const cfg=window.MENUX_CONFIG;const sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);checkoutSb=sb;checkoutSlug=slug;menuxRefreshSubscription();setInterval(menuxRefreshSubscription,30000);const {data,error}=await sb.rpc('get_public_storefront',{p_slug:slug});if(error)throw error;if(!data?.store)throw Error('Loja não encontrada. Confira o endereço.');const s=data.store;void menuxLoadPublicLoyalty();mxFees.rules=s.payment_fees||{};mxInitDelivery(s);
+(async()=>{try{const slug=window.menuxPublicSlug;if(!slug||!/^[a-z0-9-]+$/.test(slug))throw Error('Link da loja inválido.');const cfg=window.MENUX_CONFIG;const sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);checkoutSb=sb;checkoutSlug=slug;loadMenuxDeliveryAreas();menuxRefreshSubscription();setInterval(menuxRefreshSubscription,30000);const {data,error}=await sb.rpc('get_public_storefront',{p_slug:slug});if(error)throw error;if(!data?.store)throw Error('Loja não encontrada. Confira o endereço.');const s=data.store;void menuxLoadPublicLoyalty();mxFees.rules=s.payment_fees||{};
 for(const opt of [...document.getElementById('payment-method').options]){if((s.disabled_payments||[]).includes(opt.value)){opt.remove();continue;}const rule=mxFees.rules[opt.value];if(rule)opt.textContent+=' (+'+mxFees.label(rule)+')'}
  // Carrega somente os dados comerciais que o lojista decidiu tornar públicos.
  try{
@@ -673,18 +646,6 @@ function refreshCart(){
 $('open-cart').onclick=()=>{menuxBeginCartAccess();};$('cart-close').onclick=()=>cartModal.hidden=true;cartModal.addEventListener('click',e=>{if(e.target===cartModal)cartModal.hidden=true;const b=e.target.closest('button');if(!b)return;const k=['cartMinus','cartPlus','cartRemove'].find(k=>b.dataset[k]!==undefined);if(!k)return;const i=Number(b.dataset[k]);if(!cart[i])return;if(k==='cartMinus'){cart[i].quantity--;if(cart[i].quantity<1)cart.splice(i,1)}if(k==='cartPlus')cart[i].quantity=Math.min(99,cart[i].quantity+1);if(k==='cartRemove')cart.splice(i,1);refreshCart()});
 $('cart-items').addEventListener('input',e=>{const field=e.target.closest('[data-item-note]');if(field&&cart[Number(field.dataset.itemNote)])cart[Number(field.dataset.itemNote)].item_notes=field.value.slice(0,500);});
 const checkoutForm=$('checkout-form');
-let routeMode=false;
-const routeBox=mxRouteBox('mxRouteBox',()=>menuxBuildDeliveryAddress(checkoutForm.elements),()=>{menuxCouponReset();refreshMenuxCheckoutSummary()});
-function mxInitDelivery(store){
- routeMode=!!store.km_enabled;
- routeBox.setup(store,checkoutSb,checkoutSlug);
- if(!routeMode){loadMenuxDeliveryAreas();return}
- for(const elem of [$('delivery-area'),$('delivery-area-info'),document.querySelector('label[for="delivery-area"]')])elem.style.display='none';
- $('delivery-area').required=false;$('delivery-area').disabled=true;
- $('mxLocalityWrap').hidden=false;
- $('address-block').addEventListener('input',()=>{routeBox.clear();menuxCouponReset();refreshMenuxCheckoutSummary()});
- refreshMenuxCheckoutSummary();
-}
 // O histórico do dispositivo é por loja e WhatsApp, nunca enviado para terceiros.
 const menuxRememberFeedback=$('menux-remember-feedback');
 const menuxPhoneModal=$('menux-phone-modal');
@@ -891,7 +852,7 @@ $('menux-phone-first').addEventListener('keydown',e=>{if(e.key==='Enter'){e.prev
 $('menux-phone-continue').onclick=menuxCompletePhoneStep;
 $('menux-phone-close').onclick=()=>menuxPhoneModal.hidden=true;
 menuxPhoneModal.addEventListener('click',e=>{if(e.target===menuxPhoneModal)menuxPhoneModal.hidden=true;});
-function menuxApplySavedAddress(index){if(routeMode){routeBox.clear();$('mxLocality').value='';menuxCouponReset()}
+function menuxApplySavedAddress(index){
  const p=menuxSelectedProfile();const a=p?.addresses?.[Number(index)];if(!a)return;
  const f=checkoutForm.elements;
  for(const field of ['street','house_number','address_complement','address_reference','cep'])if(f[field])f[field].value=String(a[field]||'');
@@ -903,7 +864,7 @@ function premiumSyncSavedAddress(collapse){
  const f=checkoutForm.elements,select=$('menux-saved-addresses'),block=$('address-block'),summary=$('premiumSavedSummary');
  const a=select.value!==''?menuxSelectedProfile()?.addresses?.[Number(select.value)]:null;
  const valid=!!(a&&String(f.street.value).trim()&&String(f.house_number.value).trim());
- if(collapse===true&&valid&&!routeMode)block.classList.add('premium-saved-selected');
+ if(collapse===true&&valid)block.classList.add('premium-saved-selected');
  else if(collapse===false||!valid)block.classList.remove('premium-saved-selected');
  const compact=valid&&block.classList.contains('premium-saved-selected');
  summary.hidden=!compact;
@@ -999,7 +960,7 @@ $('menux-forget-customer').addEventListener('click',async()=>{
 const menuxPhoneField=$('menux-customer-phone');
 menuxPhoneField.addEventListener('input',()=>{const digits=menuxPhoneField.value.replace(/\D/g,'').slice(0,11);if(menuxPhoneField.value!==digits)menuxPhoneField.value=digits;menuxPhoneField.setCustomValidity('');});
 menuxPhoneField.addEventListener('invalid',()=>{menuxPhoneField.setCustomValidity('Digite exatamente 11 números: DDD + celular. Ex.: 22999999999');});
-function menuxSelectedArea(){if(routeMode)return checkoutForm.elements.fulfillment.value==='delivery'?routeBox.current():null;const id=checkoutForm.elements.delivery_area_id.value;return menuxDeliveryAreas.find(a=>String(a.id)===id)||null;}
+function menuxSelectedArea(){const id=checkoutForm.elements.delivery_area_id.value;return menuxDeliveryAreas.find(a=>String(a.id)===id)||null;}
 let menuxCouponQuote=null;
 function menuxCouponReset(message=''){
  menuxCouponQuote=null;
@@ -1015,13 +976,13 @@ async function menuxApplyCoupon(){
  input.value=code;menuxCouponReset();
  if(!code){refreshMenuxCheckoutSummary();return;}
  const area=checkoutForm.elements.fulfillment.value==='delivery'?menuxSelectedArea():null;
- if(routeMode&&checkoutForm.elements.fulfillment.value==='delivery'&&!area){feedback.textContent='Calcule a entrega antes de aplicar o cupom.';return}btn.disabled=true;feedback.textContent='Conferindo cupom...';
+ btn.disabled=true;feedback.textContent='Conferindo cupom...';
  try{
   const {data,error}=await checkoutSb.rpc('menux_coupon_preview',{
    p_slug:checkoutSlug,p_code:code,p_subtotal:totalCart(),p_delivery_fee:Number(area?.delivery_fee||0),p_fulfillment:checkoutForm.elements.fulfillment.value
   });
   if(error)throw error;
-  menuxCouponQuote={code:data.code,discount:Number(data.discount),subtotal:totalCart(),fulfillment:checkoutForm.elements.fulfillment.value,areaId:area?.id||''};
+  menuxCouponQuote={code:data.code,discount:Number(data.discount),subtotal:totalCart(),fulfillment:checkoutForm.elements.fulfillment.value,areaId:checkoutForm.elements.delivery_area_id.value||''};
   feedback.textContent='✓ '+code+' aplicado na prévia. Desconto estimado: '+brl(data.discount);
  }catch(e){menuxCouponQuote=null;feedback.classList.add('is-error');feedback.textContent=e.message||String(e);}
  finally{btn.disabled=false;refreshMenuxCheckoutSummary();}
@@ -1032,7 +993,7 @@ document.getElementById('menux-coupon-code').addEventListener('input',()=>{
 });
 function menuxCouponValidQuote(){return menuxCouponQuote && menuxCouponQuote.subtotal===totalCart() &&
  menuxCouponQuote.fulfillment===checkoutForm.elements.fulfillment.value &&
- menuxCouponQuote.areaId===(menuxSelectedArea()?.id||'') &&
+ menuxCouponQuote.areaId===(checkoutForm.elements.delivery_area_id.value||'') &&
  menuxCouponQuote.code===document.getElementById('menux-coupon-code').value.trim().toUpperCase();}
 function refreshMenuxCheckoutSummary(){
  const target=$('checkout-summary');if(!target)return;
@@ -1040,10 +1001,10 @@ function refreshMenuxCheckoutSummary(){
  const area=delivery?menuxSelectedArea():null;
  const baseAmount=Math.max(0,totalCart()+(area?Number(area.delivery_fee):0)-(menuxCouponValidQuote()?menuxCouponQuote.discount:0)),extra=mxFees.amount(baseAmount,mxFees.rules[checkoutForm.elements.payment_method.value]);
  target.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px"><span>Produtos e adicionais</span><b>'+brl(totalCart())+'</b></div>'+
- '<div style="display:flex;justify-content:space-between;gap:12px;margin-top:7px"><span>Entrega</span><b>'+(delivery?(area?brl(area.delivery_fee):(routeMode?'Calcule o trajeto':'Selecione o bairro')):(checkoutForm.elements.fulfillment.value==='table'?'Sem taxa — mesa':'Grátis — retirada'))+'</b></div>'+
+ '<div style="display:flex;justify-content:space-between;gap:12px;margin-top:7px"><span>Entrega</span><b>'+(delivery?(area?brl(area.delivery_fee):'Selecione o bairro'):(checkoutForm.elements.fulfillment.value==='table'?'Sem taxa — mesa':'Grátis — retirada'))+'</b></div>'+
  (menuxCouponValidQuote()?'<div style="display:flex;justify-content:space-between;gap:12px;margin-top:7px;color:var(--accent)"><span>Desconto (prévia)</span><b>− '+brl(menuxCouponQuote.discount)+'</b></div>':'')+
  (extra?'<div style="display:flex;justify-content:space-between"><span>Acréscimo por pagamento</span><b>+ '+brl(extra)+'</b></div>':'')+
- '<div style="display:flex;justify-content:space-between;gap:12px;margin-top:9px;padding-top:9px;border-top:1px solid #8885"><strong>Total previsto</strong><strong>'+(delivery&&routeMode&&!area?'A calcular':brl(baseAmount+extra))+'</strong></div>';
+ '<div style="display:flex;justify-content:space-between;gap:12px;margin-top:9px;padding-top:9px;border-top:1px solid #8885"><strong>Total previsto</strong><strong>'+brl(baseAmount+extra)+'</strong></div>';
 }
 async function loadMenuxDeliveryAreas(){
  menuxAreasReady=false;const select=$('delivery-area');select.innerHTML='<option value="">Carregando regiões...</option>';
@@ -1066,7 +1027,7 @@ checkoutForm.elements.fulfillment.onchange=()=>{
  checkoutForm.elements.table_number.required=checkoutForm.elements.fulfillment.value==='table';
  if(checkoutForm.elements.fulfillment.value!=='table')checkoutForm.elements.table_number.value='';
  checkoutForm.elements.street.required=delivery;checkoutForm.elements.house_number.required=delivery;
- checkoutForm.elements.delivery_area_id.required=delivery&&!routeMode;
+ checkoutForm.elements.delivery_area_id.required=delivery;
  checkoutForm.elements.delivery_area_id.disabled=!delivery||!menuxAreasReady;
  if(!delivery)checkoutForm.elements.delivery_area_id.value='';
  refreshMenuxCheckoutSummary();
@@ -1088,16 +1049,14 @@ checkoutForm.elements.payment_method.onchange=()=>{refreshMenuxCheckoutSummary()
 
 function menuxBuildDeliveryAddress(fields){
  const street=fields.street.value.trim(),number=fields.house_number.value.trim(),complement=fields.address_complement.value.trim(),reference=fields.address_reference.value.trim();
- const locality=routeMode?$('mxLocality').value.trim():'';
- if(routeMode&&locality.length<5)throw Error('Informe bairro, cidade e UF para a rota.');
- const address=[street+(number?', '+number:'')+(locality?', '+locality:''),complement?'Complemento: '+complement:'',reference?'Referência: '+reference:''].filter(Boolean).join(' — ');
+ const address=[street+(number?', '+number:''),complement?'Complemento: '+complement:'',reference?'Referência: '+reference:''].filter(Boolean).join(' — ');
  if(!street||!number)throw Error('Preencha a rua e o número da entrega.');
  if(address.length>500)throw Error('O endereço está muito longo. Resuma o complemento ou a referência.');
  fields.delivery_address.value=address;
  return address;
 }
 let confirmedOrder=null;
-checkoutForm.addEventListener('submit',async e=>{e.preventDefault();if(menuxSubmittingOrder||!cart.length||!checkoutSb)return;menuxSubmittingOrder=true;const btn=$('checkout-submit');btn.disabled=true;btn.textContent='Enviando pedido...';$('checkout-error').textContent='';try{await menuxRefreshSubscription();const status=await menuxFetchHours();menuxApplyHours(status);if(!menuxStoreOpen)throw Error(menuxSubscriptionBlocked?menuxSubscriptionClosedMessage:'Loja fechada no momento. Não é possível confirmar o pedido.');const f=checkoutForm.elements;const phone=f.customer_phone.value.replace(/\D/g,'');if(!/^[0-9]{11}$/.test(phone))throw Error('Informe um WhatsApp com exatamente 11 números (DDD + celular), como 22999999999.');const payload={p_slug:checkoutSlug,p_customer_name:f.customer_name.value.trim(),p_customer_phone:phone,p_fulfillment:f.fulfillment.value,p_delivery_address:f.fulfillment.value==='delivery'?menuxBuildDeliveryAddress(f):'',p_notes:f.notes.value.trim(),p_items:cart.map(x=>({product_id:x.product_id,variant_id:x.variant_id||null,quantity:x.quantity,item_notes:String(x.item_notes||'').trim().slice(0,500),options:x.options.map(o=>({group_id:o.group_id,item_id:o.item_id}))})),p_delivery_area_id:f.fulfillment.value==='delivery'?(f.delivery_area_id.value||null):null,p_payment_method:f.payment_method.value,p_change_for:f.payment_method.value==='cash'&&f.change_for.value!==''?Number(f.change_for.value):null,p_table_number:f.fulfillment.value==='table'?f.table_number.value.trim():null};if(routeMode&&f.fulfillment.value==='delivery'){const quote=routeBox.current();if(!quote)throw Error('Calcule a entrega por km antes de confirmar.');payload.p_items[0].route_quote=quote.id;payload.p_delivery_area_id=null}if(f.fulfillment.value==='delivery'&&!menuxSelectedArea())throw Error('Selecione uma região de entrega válida.');const couponCode=document.getElementById('menux-coupon-code').value.trim().toUpperCase();if(couponCode && !menuxCouponValidQuote())throw Error('Confira e aplique o cupom novamente antes de concluir.');payload.p_items[0].fee_quote=mxFees.rules[f.payment_method.value]||null;if(couponCode)payload.p_coupon_code=couponCode;const {data,error}=await checkoutSb.rpc(couponCode?'menux_place_order_with_coupon':(cart.some(x=>x.variant_id)?'menux_place_order_v4':'menux_place_order_v3'),payload);if(error)throw error;if(!data?.order_id)throw Error('Não foi possível confirmar o número do pedido.');try{await menuxSaveCustomerProfile(f)}catch(saveErr){console.warn('MENUX: pedido confirmado, mas perfil não foi salvo',saveErr)}confirmedOrder={payment_fee:Number(data.payment_fee||0),id:data.order_id,tracking_token:data.tracking_token,total:Number(data.total),cart:JSON.parse(JSON.stringify(cart)),name:payload.p_customer_name,phone:payload.p_customer_phone,fulfillment:payload.p_fulfillment,table_number:payload.p_table_number,address:payload.p_delivery_address,notes:payload.p_notes,delivery_fee:Number(data.delivery_fee||0),discount_amount:Number(data.discount_amount||0),coupon_code:data.coupon_code||null,delivery_area:menuxSelectedArea()?.name||'',payment_method:payload.p_payment_method,change_for:payload.p_change_for};if(confirmedOrder.tracking_token){try{const r=await checkoutSb.rpc('menux_track_order',{p_order_id:confirmedOrder.id,p_token:confirmedOrder.tracking_token});if(!r.error&&r.data?.daily_number!=null)confirmedOrder.daily_number=r.data.daily_number;}catch(e){console.warn('MENUX: numeração pública indisponível',e)}}$('success-number').textContent='Pedido '+menuxDisplayNumber(confirmedOrder);$('success-total').textContent='Total: '+brl(confirmedOrder.total);if(confirmedOrder.tracking_token){try{localStorage.setItem('menux:last:'+checkoutSlug,JSON.stringify({id:confirmedOrder.id,token:confirmedOrder.tracking_token}))}catch(e){}setTrackingShortcut({id:confirmedOrder.id,token:confirmedOrder.tracking_token});try{await menuxSaveRecentOrderForGoogle(confirmedOrder)}catch(e){console.warn('MENUX: pedido salvo apenas neste aparelho',e)}try{await menuxLoyaltyClaimOrder(confirmedOrder)}catch(e){console.warn('MENUX: associação da fidelidade pendente',e)}}cart=[];refreshCart();cartModal.hidden=true;checkoutForm.reset();routeBox.clear();premiumSyncSavedAddress(false);document.getElementById('menux-coupon-code').value='';menuxCouponReset();delete cartModal.dataset.profileLoaded;$('address-block').hidden=true;$('table-block').hidden=true;$('change-block').hidden=true;checkoutForm.elements.delivery_area_id.disabled=true;refreshMenuxCheckoutSummary();if(confirmedOrder.tracking_token){$('success-modal').hidden=true;openTracking({id:confirmedOrder.id,token:confirmedOrder.tracking_token});}else{$('success-modal').hidden=false;}}catch(err){$('checkout-error').textContent='Pedido não confirmado: '+(err.message||String(err));}finally{menuxSubmittingOrder=false;btn.disabled=!cart.length||!menuxStoreOpen;btn.textContent='Confirmar pedido na MENUX';}});
+checkoutForm.addEventListener('submit',async e=>{e.preventDefault();if(menuxSubmittingOrder||!cart.length||!checkoutSb)return;menuxSubmittingOrder=true;const btn=$('checkout-submit');btn.disabled=true;btn.textContent='Enviando pedido...';$('checkout-error').textContent='';try{await menuxRefreshSubscription();const status=await menuxFetchHours();menuxApplyHours(status);if(!menuxStoreOpen)throw Error(menuxSubscriptionBlocked?menuxSubscriptionClosedMessage:'Loja fechada no momento. Não é possível confirmar o pedido.');const f=checkoutForm.elements;const phone=f.customer_phone.value.replace(/\D/g,'');if(!/^[0-9]{11}$/.test(phone))throw Error('Informe um WhatsApp com exatamente 11 números (DDD + celular), como 22999999999.');const payload={p_slug:checkoutSlug,p_customer_name:f.customer_name.value.trim(),p_customer_phone:phone,p_fulfillment:f.fulfillment.value,p_delivery_address:f.fulfillment.value==='delivery'?menuxBuildDeliveryAddress(f):'',p_notes:f.notes.value.trim(),p_items:cart.map(x=>({product_id:x.product_id,variant_id:x.variant_id||null,quantity:x.quantity,item_notes:String(x.item_notes||'').trim().slice(0,500),options:x.options.map(o=>({group_id:o.group_id,item_id:o.item_id}))})),p_delivery_area_id:f.fulfillment.value==='delivery'?(f.delivery_area_id.value||null):null,p_payment_method:f.payment_method.value,p_change_for:f.payment_method.value==='cash'&&f.change_for.value!==''?Number(f.change_for.value):null,p_table_number:f.fulfillment.value==='table'?f.table_number.value.trim():null};if(f.fulfillment.value==='delivery'&&!menuxSelectedArea())throw Error('Selecione uma região de entrega válida.');const couponCode=document.getElementById('menux-coupon-code').value.trim().toUpperCase();if(couponCode && !menuxCouponValidQuote())throw Error('Confira e aplique o cupom novamente antes de concluir.');payload.p_items[0].fee_quote=mxFees.rules[f.payment_method.value]||null;if(couponCode)payload.p_coupon_code=couponCode;const {data,error}=await checkoutSb.rpc(couponCode?'menux_place_order_with_coupon':(cart.some(x=>x.variant_id)?'menux_place_order_v4':'menux_place_order_v3'),payload);if(error)throw error;if(!data?.order_id)throw Error('Não foi possível confirmar o número do pedido.');try{await menuxSaveCustomerProfile(f)}catch(saveErr){console.warn('MENUX: pedido confirmado, mas perfil não foi salvo',saveErr)}confirmedOrder={payment_fee:Number(data.payment_fee||0),id:data.order_id,tracking_token:data.tracking_token,total:Number(data.total),cart:JSON.parse(JSON.stringify(cart)),name:payload.p_customer_name,phone:payload.p_customer_phone,fulfillment:payload.p_fulfillment,table_number:payload.p_table_number,address:payload.p_delivery_address,notes:payload.p_notes,delivery_fee:Number(data.delivery_fee||0),discount_amount:Number(data.discount_amount||0),coupon_code:data.coupon_code||null,delivery_area:menuxSelectedArea()?.name||'',payment_method:payload.p_payment_method,change_for:payload.p_change_for};if(confirmedOrder.tracking_token){try{const r=await checkoutSb.rpc('menux_track_order',{p_order_id:confirmedOrder.id,p_token:confirmedOrder.tracking_token});if(!r.error&&r.data?.daily_number!=null)confirmedOrder.daily_number=r.data.daily_number;}catch(e){console.warn('MENUX: numeração pública indisponível',e)}}$('success-number').textContent='Pedido '+menuxDisplayNumber(confirmedOrder);$('success-total').textContent='Total: '+brl(confirmedOrder.total);if(confirmedOrder.tracking_token){try{localStorage.setItem('menux:last:'+checkoutSlug,JSON.stringify({id:confirmedOrder.id,token:confirmedOrder.tracking_token}))}catch(e){}setTrackingShortcut({id:confirmedOrder.id,token:confirmedOrder.tracking_token});try{await menuxSaveRecentOrderForGoogle(confirmedOrder)}catch(e){console.warn('MENUX: pedido salvo apenas neste aparelho',e)}try{await menuxLoyaltyClaimOrder(confirmedOrder)}catch(e){console.warn('MENUX: associação da fidelidade pendente',e)}}cart=[];refreshCart();cartModal.hidden=true;checkoutForm.reset();premiumSyncSavedAddress(false);document.getElementById('menux-coupon-code').value='';menuxCouponReset();delete cartModal.dataset.profileLoaded;$('address-block').hidden=true;$('table-block').hidden=true;$('change-block').hidden=true;checkoutForm.elements.delivery_area_id.disabled=true;refreshMenuxCheckoutSummary();if(confirmedOrder.tracking_token){$('success-modal').hidden=true;openTracking({id:confirmedOrder.id,token:confirmedOrder.tracking_token});}else{$('success-modal').hidden=false;}}catch(err){$('checkout-error').textContent='Pedido não confirmado: '+(err.message||String(err));}finally{menuxSubmittingOrder=false;btn.disabled=!cart.length||!menuxStoreOpen;btn.textContent='Confirmar pedido na MENUX';}});
 $('success-close').onclick=()=>{$('success-modal').hidden=true};
 $('share-whatsapp').onclick=()=>{if(!confirmedOrder)return;const o=confirmedOrder;const lines=['Olá! Segue uma cópia do pedido JÁ REGISTRADO na MENUX.','Pedido '+menuxDisplayNumber(o),...o.cart.map(x=>x.quantity+'x '+x.name+' — '+brl(x.unit_price*x.quantity)+(x.options.length?'\n  '+x.options.map(v=>v.name).join(', '):'')+(x.item_notes?'\n  Obs.: '+x.item_notes:'')),'Taxa de entrega: '+brl(o.delivery_fee||0),o.discount_amount?'Cupom '+o.coupon_code+': -'+brl(o.discount_amount):'',o.payment_fee?'Acréscimo: '+brl(o.payment_fee):'','Total: '+brl(o.total),'Pagamento: '+({pix:'Pix',cash:'Dinheiro',credit_card:'Crédito',debit_card:'Débito'}[o.payment_method]||'Não informado'),o.change_for!=null?'Troco para: '+brl(o.change_for):'',o.delivery_area?'Região: '+o.delivery_area:'','Cliente: '+o.name,'Telefone: '+o.phone,'Modalidade: '+(o.fulfillment==='delivery'?'Entrega':o.fulfillment==='table'?'Mesa '+(o.table_number||''):'Retirada'),o.address?'Endereço: '+o.address:'',o.notes?'Observações: '+o.notes:'','Esta mensagem é apenas uma cópia. Não registre outro pedido.'].filter(Boolean);if(!storeWhatsapp){$('whatsapp-info').textContent='O estabelecimento ainda não configurou um número de WhatsApp válido.';document.getElementById('tracking-whatsapp-info').textContent=$('whatsapp-info').textContent;return;}const phone=storeWhatsapp.startsWith('55')?storeWhatsapp:'55'+storeWhatsapp;window.open('https://wa.me/'+encodeURIComponent(phone)+'?text='+encodeURIComponent(lines.join('\n')),'_blank','noopener,noreferrer');};
 
