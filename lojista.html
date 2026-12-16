@@ -2313,6 +2313,20 @@ async function refreshMenuxOrders(){
    // Mantém a última listagem visível; não mostra pedidos desatualizados como atuais.
  } finally{menuxBusy=false}
 }
+const mxDispatchPending=new Set();
+async function mxConfirmDriver(order){
+ const prompt=document.getElementById('mxDispatchConfirm');
+ if(prompt.open)return false;
+ document.getElementById('mxDispatchNumber').textContent='Pedido '+menuxOrderNumber(order);
+ prompt.returnValue='back';
+ const action=await new Promise(resolve=>{
+  prompt.addEventListener('close',()=>resolve(prompt.returnValue),{once:true});
+  prompt.showModal();
+ });
+ if(action==='skip')return true;
+ if(action!=='link')return false;
+ return window.mxLinkForDispatch(order);
+}
 // Listener específico dos botões de status dos pedidos online.
 document.addEventListener('click',async event=>{
  const button=event.target.closest('button[data-incoming][data-newstatus]');
@@ -2325,19 +2339,32 @@ document.addEventListener('click',async event=>{
  if(!transitions[item.status]?.includes(nextStatus))return;
  
  if(nextStatus==='cancelled'&&!confirm('Cancelar este pedido?'))return;
+ const dispatch=nextStatus==='out_for_delivery';
+ if(dispatch&&mxDispatchPending.has(id))return;
+ if(dispatch)mxDispatchPending.add(id);
  button.disabled=true;
  const acknowledging=item.status==='pending';
  if(acknowledging){menuxAcknowledging.add(id);menuxSyncAlert()}
  try{
-   const {data,error}=await sb.from('menux_checkout_orders')
+   if(dispatch){
+    const fresh=await sb.from('menux_checkout_orders').select('status,courier_id').eq('restaurant_id',item.restaurant_id).eq('id',id).single();
+    if(fresh.error)throw fresh.error;
+    if(fresh.data.status!=='ready')throw Error('O status mudou. Atualize os pedidos.');
+    item.courier_id=fresh.data.courier_id;
+    if(!item.courier_id&&!await mxConfirmDriver(item))return;
+    if(restaurant?.id!==item.restaurant_id)return;
+   }
+   let update=sb.from('menux_checkout_orders')
      .update({status:nextStatus}).eq('restaurant_id',restaurant.id)
-     .eq('id',id).eq('status',item.status).select('id');
+     .eq('id',id).eq('status',item.status);
+   if(dispatch)update=item.courier_id?update.eq('courier_id',item.courier_id):update.is('courier_id',null);
+   const {data,error}=await update.select('id');
    if(error)throw error;
-   if(!data?.length)throw new Error('O status foi alterado em outra tela. Atualize os pedidos.');
+   if(!data?.length)throw new Error('O pedido foi alterado em outra tela. Atualize os pedidos.');
    if(acknowledging){menuxAcknowledged.add(id);menuxKnownPending?.delete(id)}
    await refreshMenuxOrders();
  }catch(err){console.error('MENUX - erro ao atualizar pedido:',err);alert('Não foi possível atualizar o pedido: '+err.message)}
- finally{if(acknowledging){menuxAcknowledging.delete(id);menuxSyncAlert()}button.disabled=false}
+ finally{if(dispatch)mxDispatchPending.delete(id);if(acknowledging){menuxAcknowledging.delete(id);menuxSyncAlert()}button.disabled=false}
 });
 // O botão de atualização principal antes renovava só a lista legada.
 document.getElementById('refreshOrders')?.addEventListener('click',refreshMenuxOrders);
@@ -4197,7 +4224,22 @@ async function load(){
  }catch(e){if(seq===request&&restaurant?.id===id)status.textContent='Não foi possível consultar a comparação mensal. Use Atualizar gráfico.';console.error('MENUX comparação mensal:',e)}finally{if(seq===request)button.disabled=false}
 }
 el('menuxMonthlyRefresh').addEventListener('click',load);document.querySelector('[data-page="analytics"]')?.addEventListener('click',load);el('menuxReportApply').addEventListener('click',load);window.menuxLoadMonthlyComparison=load;
-})();</script><script src="./menux-costs.js?v=21"></script><dialog id="menuxCourierDialog" style="width:min(480px,calc(100% - 28px));max-height:85dvh;overflow:auto;background:var(--panel,#17191d);color:var(--text,#f5f3ee);border:1px solid #a88a50;border-radius:16px;padding:20px"><div class="row between"><h2>Enviar ao motoboy</h2><button type="button" class="btn" id="menuxCourierClose">Fechar</button></div><b id="menuxCourierOrderLabel"></b><p id="menuxCourierAddress" style="overflow-wrap:anywhere"></p><div class="formgroup"><label>Escolha o motoboy</label><select id="menuxCourierPick" style="width:100%"></select></div><p class="muted small">Ao abrir o WhatsApp, o pedido fica vinculado ao motoboy escolhido. Só entregas concluídas entram no relatório.</p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn primary" id="menuxCourierSend">Vincular e abrir WhatsApp</button><button type="button" class="btn" id="mxOnlyAssign" disabled>Só vincular</button><button type="button" class="btn" id="menuxCourierGo">Cadastrar motoboy</button></div><p id="menuxCourierDialogMsg" class="muted small" role="status"></p></dialog><style>#menuxMainOrders .menux-fulfillment-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:6px}#menuxMainOrders .menux-fulfillment-row .menux-fulfillment{margin-bottom:0!important}#menuxMainOrders .menux-fulfillment-row .menux-courier-inline{font-size:14px!important;font-weight:750;line-height:1.2;padding:9px 12px!important;min-height:38px;white-space:nowrap;width:auto;flex:0 0 auto;background:#167744!important;color:#fff!important;border:1px solid #249653!important;border-radius:9px;box-shadow:none}#menuxMainOrders .menux-fulfillment-row .menux-courier-inline:hover{background:#116337!important}#menuxMainOrders .menux-fulfillment-row .menux-courier-inline:focus-visible{outline:2px solid #65d99b;outline-offset:2px}@media(max-width:640px){#menuxMainOrders .menux-fulfillment-row .menux-courier-inline{font-size:13px!important;padding:8px 10px!important;min-height:36px}}</style><script id="menux-courier-script">(()=>{
+})();</script><script src="./menux-costs.js?v=21"></script><style>
+#mxDispatchConfirm{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(410px,calc(100% - 28px));max-height:90dvh;overflow:auto;background:var(--mx-feature);color:var(--text);border:1px solid var(--mx-rim);border-radius:18px;padding:22px;box-shadow:0 16px 60px #0005}
+#mxDispatchConfirm::backdrop{background:#09090999}
+#mxDispatchConfirm h2{font-size:21px;margin:8px 0}
+#mxDispatchConfirm p{font-size:15px;line-height:1.5;margin:0 0 18px}
+#mxDispatchConfirm form{display:grid;gap:9px}
+#mxDispatchConfirm .btn{min-height:42px}
+#mxDispatchConfirm .primary{background:linear-gradient(110deg,#efca79,#c9963e);color:#191208;border-color:#c9963e}
+#mxDispatchConfirm button[value=back]{background:transparent;color:var(--text)}
+</style>
+<dialog id="mxDispatchConfirm" aria-labelledby="mxDispatchTitle" aria-describedby="mxDispatchPrompt">
+<b id="mxDispatchNumber" style="color:var(--mx-highlight)"></b>
+<h2 id="mxDispatchTitle">Pedido sem motoboy</h2>
+<p id="mxDispatchPrompt">Tem certeza de que deseja marcar este pedido como “Saiu para entrega” sem vincular um motoboy?</p>
+<form method="dialog"><button class="btn primary" value="link" autofocus>Vincular motoboy</button><button class="btn" value="skip">Confirmar sem motoboy</button><button class="btn" value="back">Voltar</button></form>
+</dialog><dialog id="menuxCourierDialog" style="width:min(480px,calc(100% - 28px));max-height:85dvh;overflow:auto;background:var(--panel,#17191d);color:var(--text,#f5f3ee);border:1px solid #a88a50;border-radius:16px;padding:20px"><div class="row between"><h2>Enviar ao motoboy</h2><button type="button" class="btn" id="menuxCourierClose">Fechar</button></div><b id="menuxCourierOrderLabel"></b><p id="menuxCourierAddress" style="overflow-wrap:anywhere"></p><div class="formgroup"><label>Escolha o motoboy</label><select id="menuxCourierPick" style="width:100%"></select></div><p class="muted small">Ao abrir o WhatsApp, o pedido fica vinculado ao motoboy escolhido. Só entregas concluídas entram no relatório.</p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn primary" id="menuxCourierSend">Vincular e abrir WhatsApp</button><button type="button" class="btn" id="mxOnlyAssign" disabled>Só vincular</button><button type="button" class="btn" id="menuxCourierGo">Cadastrar motoboy</button></div><p id="menuxCourierDialogMsg" class="muted small" role="status"></p></dialog><style>#menuxMainOrders .menux-fulfillment-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:6px}#menuxMainOrders .menux-fulfillment-row .menux-fulfillment{margin-bottom:0!important}#menuxMainOrders .menux-fulfillment-row .menux-courier-inline{font-size:14px!important;font-weight:750;line-height:1.2;padding:9px 12px!important;min-height:38px;white-space:nowrap;width:auto;flex:0 0 auto;background:#167744!important;color:#fff!important;border:1px solid #249653!important;border-radius:9px;box-shadow:none}#menuxMainOrders .menux-fulfillment-row .menux-courier-inline:hover{background:#116337!important}#menuxMainOrders .menux-fulfillment-row .menux-courier-inline:focus-visible{outline:2px solid #65d99b;outline-offset:2px}@media(max-width:640px){#menuxMainOrders .menux-fulfillment-row .menux-courier-inline{font-size:13px!important;padding:8px 10px!important;min-height:36px}}</style><script id="menux-courier-script">(()=>{
 'use strict';
 const el=id=>document.getElementById(id), safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let couriers=[],courierStore='',request=0,selectedOrder=null;
@@ -4302,11 +4344,13 @@ async function saveDriver(openChat){
  if(assigning)return;
  const o=selectedOrder,c=couriers.find(x=>x.id===select.value);if(!o||!c)return;
  assigning=true;only.disabled=send.disabled=select.disabled=true;
+ el('menuxCourierClose').disabled=el('menuxCourierGo').disabled=true;
  const tab=openChat?window.open('about:blank','_blank'):null;
  if(tab)tab.opener=null;
  try{
   await assign(o,c.id);
   rememberCourier(o.restaurant_id,c.id);
+  dlg.returnValue='linked';
   if(openChat){
     const url=chatUrl(o,c);if(!url)throw Error('Pedido indisponível para envio.');
     if(tab&&!tab.closed)tab.location.replace(url);else{
@@ -4317,10 +4361,19 @@ async function saveDriver(openChat){
   }
   if(selectedOrder===o)dlg.close();notice('Motoboy vinculado ao pedido.');
  }catch(err){if(tab&&!tab.closed)tab.close();el('menuxCourierDialogMsg').textContent=err.message}
- finally{assigning=false;select.disabled=false;select.onchange()}
+ finally{el("menuxCourierClose").disabled=el("menuxCourierGo").disabled=false;assigning=false;select.disabled=false;select.onchange()}
 }
 only.onclick=()=>saveDriver(false);send.onclick=()=>saveDriver(true);
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-courier-order]');if(!b||assigning)return;const o=(window.menuxCourierOrders||[]).find(x=>x.id===b.dataset.courierOrder&&x.restaurant_id===restaurant?.id);if(!o||o.fulfillment!=='delivery'||['completed','cancelled'].includes(o.status))return;selectedOrder=o;el('menuxCourierAddress').textContent=o.delivery_address||'Endereço não informado';el('menuxCourierOrderLabel').textContent='Pedido #'+String(o.daily_number||'').padStart(3,'0');select.replaceChildren(new Option('Carregando…',''));only.disabled=send.disabled=true;el('menuxCourierDialogMsg').textContent='';if(!dlg.open)dlg.showModal();const ok=await load();if(!dlg.open||selectedOrder?.id!==o.id)return;select.replaceChildren(new Option('Selecione um motoboy',''),...couriers.map(c=>new Option(c.name,c.id)));el('menuxCourierDialogMsg').textContent=!ok?'Não foi possível carregar os motoboys.':!couriers.length?'Cadastre um motoboy primeiro.':'';const remembered=o.courier_id||lastCourier(o.restaurant_id);select.value=couriers.length===1?couriers[0].id:(couriers.some(c=>c.id===remembered)?remembered:'');select.onchange()});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-courier-order]');if(!b||assigning)return;const o=(window.menuxCourierOrders||[]).find(x=>x.id===b.dataset.courierOrder&&x.restaurant_id===restaurant?.id);if(!o||o.fulfillment!=='delivery'||['completed','cancelled'].includes(o.status))return;await openDriverPicker(o)});
+async function openDriverPicker(o){selectedOrder=o;el('menuxCourierAddress').textContent=o.delivery_address||'Endereço não informado';el('menuxCourierOrderLabel').textContent='Pedido #'+String(o.daily_number||'').padStart(3,'0');select.replaceChildren(new Option('Carregando…',''));only.disabled=send.disabled=true;el('menuxCourierDialogMsg').textContent='';if(!dlg.open)dlg.showModal();const ok=await load();if(!dlg.open||selectedOrder?.id!==o.id)return;select.replaceChildren(new Option('Selecione um motoboy',''),...couriers.map(c=>new Option(c.name,c.id)));el('menuxCourierDialogMsg').textContent=!ok?'Não foi possível carregar os motoboys.':!couriers.length?'Cadastre um motoboy primeiro.':'';const remembered=o.courier_id||lastCourier(o.restaurant_id);select.value=couriers.length===1?couriers[0].id:(couriers.some(c=>c.id===remembered)?remembered:'');select.onchange()}
+window.mxLinkForDispatch=async o=>{
+ if(dlg.open||assigning||restaurant?.id!==o.restaurant_id)return false;
+ dlg.returnValue='back';
+ const closed=new Promise(resolve=>dlg.addEventListener('close',()=>resolve(dlg.returnValue==='linked'&&!!o.courier_id),{once:true}));
+ await openDriverPicker(o);
+ return closed;
+};
+dlg.addEventListener('cancel',e=>{if(assigning)e.preventDefault()});
 select.onchange=()=>{if(el('menuxCourierDialogMsg').querySelector('a')&&!assigning&&select.value!==selectedOrder?.courier_id)el('menuxCourierDialogMsg').textContent='';only.disabled=!select.value;send.disabled=!select.value||!selectedOrder?.delivery_address};
 el('menuxCourierClose').onclick=()=>dlg.close();
 el('menuxCourierGo').onclick=()=>{dlg.close();showPage('motoboys')};
