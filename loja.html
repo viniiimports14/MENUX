@@ -453,7 +453,7 @@ document.getElementById('products').addEventListener('click',e=>{
 </script><script>
 let publicProducts=[];let checkoutSb=null,checkoutSlug=null,storeWhatsapp="",cart=[];let menuxDeliveryAreas=[];let menuxAreasReady=false;const brl=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v)||0);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 (async()=>{try{const slug=window.menuxPublicSlug;if(!slug||!/^[a-z0-9-]+$/.test(slug))throw Error('Link da loja inválido.');const cfg=window.MENUX_CONFIG;const sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);checkoutSb=sb;checkoutSlug=slug;loadMenuxDeliveryAreas();menuxRefreshSubscription();setInterval(menuxRefreshSubscription,30000);const {data,error}=await sb.rpc('get_public_storefront',{p_slug:slug});if(error)throw error;if(!data?.store)throw Error('Loja não encontrada. Confira o endereço.');const s=data.store;void menuxLoadPublicLoyalty();mxFees.rules=s.payment_fees||{};
-for(const opt of document.getElementById('payment-method').options){const rule=mxFees.rules[opt.value];if(rule)opt.textContent+=' (+'+mxFees.label(rule)+')'}
+for(const opt of [...document.getElementById('payment-method').options]){if((s.disabled_payments||[]).includes(opt.value)){opt.remove();continue;}const rule=mxFees.rules[opt.value];if(rule)opt.textContent+=' (+'+mxFees.label(rule)+')'}
  // Carrega somente os dados comerciais que o lojista decidiu tornar públicos.
  try{
  const {data:publicContact,error:contactError}=await sb.rpc('menux_public_store_contact',{p_slug:slug});
