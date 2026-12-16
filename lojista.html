@@ -678,21 +678,32 @@ window.mxFees={
 <style>
 #mxPaymentForm{max-width:880px}
 #mxPaymentForm fieldset{border:0;padding:0;margin:0;min-width:0}
-#mxPaymentForm [data-fee]{display:grid;grid-template-columns:minmax(125px,1fr) minmax(150px,1.2fr) minmax(105px,.8fr);align-items:center;gap:14px;padding:18px 0;border-bottom:1px solid #ba984738}
-#mxPaymentForm label{font-weight:700;margin:0}
+#mxPaymentForm [data-fee]{display:grid;grid-template-columns:minmax(244px,1fr) minmax(150px,1.2fr) minmax(105px,.8fr);align-items:center;gap:14px;padding:18px 0;border-bottom:1px solid #ba984738}
+#mxPaymentForm label{font-weight:700;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;flex-wrap:wrap}
+#mxPaymentForm .mxStatus,#catalogGroups .mxStatus{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
+#mxPaymentForm .mxStatus:has(:checked) .mxOff,#mxPaymentForm .mxStatus:not(:has(:checked)) .mxOn{display:none!important}
+#catalogProducts .menux-product-choice span{overflow-wrap:anywhere;min-width:0;flex:1}
+#catalogProducts .menux-product-choice{flex-wrap:nowrap;justify-content:space-between}
+:is(#mxPaymentForm,#catalogProducts,#catalogGroups) .mxSlide{
+ appearance:none!important;-webkit-appearance:none!important;position:relative;display:inline-block;box-sizing:border-box;flex:0 0 38px;width:38px!important;min-width:38px!important;height:22px!important;min-height:22px!important;padding:0!important;margin:0!important;border:1px solid #666!important;border-radius:999px!important;background:#454545!important;cursor:pointer;box-shadow:none!important}
+:is(#mxPaymentForm,#catalogProducts,#catalogGroups) .mxSlide:before{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:white;transition:transform .15s}
+:is(#mxPaymentForm,#catalogProducts,#catalogGroups) .mxSlide:is(:checked,[aria-checked=true]){background:#20834a!important;border-color:#45b771!important}
+:is(#mxPaymentForm,#catalogProducts,#catalogGroups) .mxSlide:is(:checked,[aria-checked=true]):before{transform:translateX(16px)}
+:is(#mxPaymentForm,#catalogProducts,#catalogGroups) .mxSlide:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#catalogGroups .mxSlide:disabled{cursor:wait;opacity:.6}
 #mxPaymentForm select,#mxPaymentForm input[type=number]{width:100%;min-width:0;margin:0}
 #mxPaymentForm :disabled:is(select,input[type=number]){opacity:.55}
 #mxPaymentForm .mxPayFooter{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:20px}
-@media(max-width:720px){#mxPaymentForm [data-fee]{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px}#mxPaymentForm label{grid-column:1/-1}#mxPaymentForm button{width:100%}}
+@media(max-width:940px){#mxPaymentForm [data-fee]{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px}#mxPaymentForm label{grid-column:1/-1}#mxPaymentForm button{width:100%}}
 </style>
 <form class="card" id="mxPaymentForm">
 <h2>Pagamentos aceitos</h2>
 <p class="muted">Marque as formas que sua loja aceita. Pelo menos uma deve ficar ativa.</p>
 <fieldset id="mxPaymentFields" disabled>
-<div data-fee="credit_card"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" role="switch" checked style="width:19px;height:19px;accent-color:#b18a32;margin:0">Crédito</label><select aria-label="Tipo de acréscimo em Crédito" id="fee-credit_card"><option value="">Sem acréscimo</option><option value="fixed">Fixo (R$)</option><option value="percent">Percentual (%)</option></select><input disabled required aria-label="Acréscimo em Crédito" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="Valor"></div>
-<div data-fee="debit_card"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" role="switch" checked style="width:19px;height:19px;accent-color:#b18a32;margin:0">Débito</label><select aria-label="Tipo de acréscimo em Débito" id="fee-debit_card"><option value="">Sem acréscimo</option><option value="fixed">Fixo (R$)</option><option value="percent">Percentual (%)</option></select><input disabled required aria-label="Acréscimo em Débito" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="Valor"></div>
-<div data-fee="pix"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" role="switch" checked style="width:19px;height:19px;accent-color:#b18a32;margin:0">Pix</label><select aria-label="Tipo de acréscimo em Pix" id="fee-pix"><option value="">Sem acréscimo</option><option value="fixed">Fixo (R$)</option><option value="percent">Percentual (%)</option></select><input disabled required aria-label="Acréscimo em Pix" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="Valor"></div>
-<div data-fee="cash"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" role="switch" checked style="width:19px;height:19px;accent-color:#b18a32;margin:0">Dinheiro</label><select aria-label="Tipo de acréscimo em Dinheiro" id="fee-cash"><option value="">Sem acréscimo</option><option value="fixed">Fixo (R$)</option><option value="percent">Percentual (%)</option></select><input disabled required aria-label="Acréscimo em Dinheiro" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="Valor"></div>
+<div data-fee="credit_card"><label><span>Crédito</span><span class="mxStatus"><span class="tag green mxOn">Disponível</span><span class="tag mxOff">Oculto</span><input type="checkbox" role="switch" checked class="mxSlide" aria-label="Aceitar Crédito"></span></label><select aria-label="Tipo de acréscimo em Crédito" id="fee-credit_card"><option value="">Sem acréscimo</option><option value="fixed">Fixo (R$)</option><option value="percent">Percentual (%)</option></select><input disabled required aria-label="Acréscimo em Crédito" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="Valor"></div>
+<div data-fee="debit_card"><label><span>Débito</span><span class="mxStatus"><span class="tag green mxOn">Disponível</span><span class="tag mxOff">Oculto</span><input type="checkbox" role="switch" checked class="mxSlide" aria-label="Aceitar Débito"></span></label><select aria-label="Tipo de acréscimo em Débito" id="fee-debit_card"><option value="">Sem acréscimo</option><option value="fixed">Fixo (R$)</option><option value="percent">Percentual (%)</option></select><input disabled required aria-label="Acréscimo em Débito" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="Valor"></div>
+<div data-fee="pix"><label><span>Pix</span><span class="mxStatus"><span class="tag green mxOn">Disponível</span><span class="tag mxOff">Oculto</span><input type="checkbox" role="switch" checked class="mxSlide" aria-label="Aceitar Pix"></span></label><select aria-label="Tipo de acréscimo em Pix" id="fee-pix"><option value="">Sem acréscimo</option><option value="fixed">Fixo (R$)</option><option value="percent">Percentual (%)</option></select><input disabled required aria-label="Acréscimo em Pix" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="Valor"></div>
+<div data-fee="cash"><label><span>Dinheiro</span><span class="mxStatus"><span class="tag green mxOn">Disponível</span><span class="tag mxOff">Oculto</span><input type="checkbox" role="switch" checked class="mxSlide" aria-label="Aceitar Dinheiro"></span></label><select aria-label="Tipo de acréscimo em Dinheiro" id="fee-cash"><option value="">Sem acréscimo</option><option value="fixed">Fixo (R$)</option><option value="percent">Percentual (%)</option></select><input disabled required aria-label="Acréscimo em Dinheiro" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="Valor"></div>
 <p class="muted small" style="line-height:1.6;margin-top:16px">O acréscimo é opcional. O valor fixo é cobrado uma vez por pedido. O percentual é calculado sobre o total com entrega e descontos. O cliente vê o valor antes de confirmar o pedido.</p>
 <div class="mxPayFooter"><button type="submit" class="btn primary">Salvar formas de pagamento</button><span role="status" id="mxPayStatus"></span></div>
 </fieldset></form></section>
@@ -1521,10 +1532,10 @@ function renderCatalog(){
     +'<span class="menux-cat-position" title="Posição na lista">'+(index+1)+'º</span>'
     +'<button type="button" class="btn menux-drag-handle" data-cat-drag="'+g.id+'" title="Arraste para mudar a posição" aria-label="Arrastar '+esc(g.title)+' para outra posição">⠿</button>'
     +'</div>'
-    +'<div class="menux-cat-info"><div class="menux-cat-title"><b>'+esc(g.title)+'</b> '+(g.active?'<span class="tag green">Ativo</span>':'<span class="tag">Oculto</span>')+'</div>'
+    +'<div class="menux-cat-info"><div class="menux-cat-title"><b>'+esc(g.title)+'</b></div>'
     +'<div class="muted small">'+its.length+' opções · '+count+' produtos · até '+g.max_select+' escolhas</div>'
     +'<div class="muted small menux-cat-snippet">'+esc(snippet)+'</div></div>'
-    +'<div class="menux-cat-actions"><button class="btn" type="button" data-cat-edit="'+g.id+'">Editar</button><button class="btn" type="button" data-cat-toggle="'+g.id+'">'+(g.active?'Desativar':'Ativar')+'</button><button class="btn" type="button" data-cat-delete="'+g.id+'">Excluir</button></div></div>';
+    +'<div class="menux-cat-actions"><button class="btn" type="button" data-cat-edit="'+g.id+'">Editar</button><span class="mxStatus"><span class="tag '+(g.active?'green':'')+'">'+(g.active?'Disponível':'Oculto')+'</span><button class="mxSlide" type="button" role="switch" aria-label="Disponibilidade do grupo '+esc(g.title)+'" aria-checked="'+(g.active?'true':'false')+'" data-cat-toggle="'+g.id+'"></button></span><button class="btn" type="button" data-cat-delete="'+g.id+'">Excluir</button></div></div>';
  }).join('')||'<p class="muted small">Nenhum grupo compartilhado cadastrado. Clique em Novo grupo para começar.</p>';
 }
 
@@ -1592,7 +1603,7 @@ function renderDraftItems(){
  menuxFilterDraftItems();
 }
 function renderCatalogProducts(selected){
- $('catalogProducts').innerHTML=products.map(p=>'<label class="row menux-product-choice"><input type="checkbox" class="menux-check" data-cat-product="'+p.id+'" '+(selected.includes(p.id)?'checked':'')+'><span>'+esc(p.name)+'</span></label>').join('')||'<p class="muted small">Cadastre produtos primeiro no Cardápio.</p>';
+ $('catalogProducts').innerHTML=products.map(p=>'<label class="row menux-product-choice"><span>'+esc(p.name)+'</span><input type="checkbox" class="mxSlide" role="switch" data-cat-product="'+p.id+'" '+(selected.includes(p.id)?'checked':'')+'></label>').join('')||'<p class="muted small">Cadastre produtos primeiro no Cardápio.</p>';
  renderCatalogPrices();
 }
 function openCatalog(id){
@@ -1664,7 +1675,7 @@ document.addEventListener('click',async e=>{
   if(b.dataset.catItemRemove!==undefined){draftItems.splice(Number(b.dataset.catItemRemove),1);renderDraftItems();return}
   if(b.dataset.catItemEdit!==undefined){const j=Number(b.dataset.catItemEdit),x=draftItems[j];const name=prompt('Nome da opção:',x.name);if(name===null)return;if(!name.trim())throw Error('Nome obrigatório.');const price=prompt('Preço (R$):',String(x.price));if(price===null)return;const value=Number(price.replace(',','.'));if(!Number.isFinite(value)||value<0)throw Error('Preço inválido.');draftItems[j]={...x,name:name.trim(),price:value};renderDraftItems();return}
   if(b.dataset.catEdit){openCatalog(b.dataset.catEdit);return}
-  if(b.dataset.catToggle){const g=catalogGroups.find(x=>x.id===b.dataset.catToggle);const {error}=await sb.from(catTable.groups).update({active:!g.active}).eq('id',g.id).eq('restaurant_id',restaurant.id);if(error)throw error;await loadCatalog();notice(g.active?'Grupo ocultado da loja.':'Grupo reativado.');return}
+  if(b.dataset.catToggle){b.disabled=true;try{const g=catalogGroups.find(x=>x.id===b.dataset.catToggle);const {error}=await sb.from(catTable.groups).update({active:!g.active}).eq('id',g.id).eq('restaurant_id',restaurant.id);if(error)throw error;await loadCatalog();notice(g.active?'Grupo ocultado da loja.':'Grupo reativado.');return}finally{b.disabled=false}}
   if(b.dataset.catDelete){if(!confirm('Excluir permanentemente este grupo, seus complementos e vínculos?'))return;const {error}=await sb.from(catTable.groups).delete().eq('id',b.dataset.catDelete).eq('restaurant_id',restaurant.id);if(error)throw error;await loadCatalog();notice('Grupo excluído.');return}
  }catch(err){notice(err.message,true)}
 });
