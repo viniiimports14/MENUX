@@ -974,7 +974,7 @@ function getItems(id){return items.filter(x=>x.order_id===id)}function itemLabel
 function customerName(o){return customers.find(c=>c.id===o.customer_id)?.name||'Cliente não identificado'}
 function statusName(s){return ({pending:'Novo',accepted:'Aceito',preparing:'Em preparo',ready:'Pronto',out_for_delivery:'Saiu para entrega',completed:'Finalizado',cancelled:'Cancelado'})[s]||s}
 function tag(s){return '<span class="tag '+(done.includes(s)?'green':s==='pending'?'blue':'')+'">'+esc(statusName(s))+'</span>'}
-function orderHtml(o,full=false){const next={pending:['accepted','Aceitar'],accepted:['preparing','Iniciar preparo'],preparing:['ready','Marcar pronto'],ready:[ 'completed','Concluir'],out_for_delivery:['completed','Concluir']};const actions=full?'<div class="order-actions">'+(next[o.status]?'<button class="btn primary" data-order="'+o.id+'" data-status="'+next[o.status][0]+'">'+next[o.status][1]+'</button>':'')+(o.status==='ready'?'<button class="btn" data-order="'+o.id+'" data-status="out_for_delivery">Saiu para entrega</button>':'')+(!isDone(o)&&!isCancelled(o)?'<button class="btn" data-order="'+o.id+'" data-status="cancelled">Cancelar</button>':'')+'<button class="btn" data-print="'+o.id+'">Imprimir</button></div>':'';return '<div class="order"><div><b>#'+esc(o.order_number||o.id.slice(0,8))+' · '+esc(customerName(o))+'</b><div class="muted small">'+esc(itemLabel(o))+'</div><div class="muted small">'+new Date(o.created_at).toLocaleString('pt-BR')+(o.notes?' · '+esc(o.notes):'')+'</div></div><div style="text-align:right;min-width:145px"><b>'+money(o.total)+'</b><div style="margin:5px 0">'+tag(o.status)+'</div>'+actions+'</div></div>'}
+function orderHtml(o,full=false){const next={pending:['accepted','Aceitar'],accepted:['preparing','Iniciar preparo'],preparing:['ready','Marcar pronto'],ready:[ 'completed','Concluir'],out_for_delivery:['completed','Concluir']};const actions=full?'<div class="order-actions">'+(next[o.status]?'<button class="btn primary" data-order="'+o.id+'" data-status="'+next[o.status][0]+'">'+next[o.status][1]+'</button>':'')+(!isDone(o)&&!isCancelled(o)?'<button class="btn" data-order="'+o.id+'" data-status="cancelled">Cancelar</button>':'')+'<button class="btn" data-print="'+o.id+'">Imprimir</button></div>':'';return '<div class="order"><div><b>#'+esc(o.order_number||o.id.slice(0,8))+' · '+esc(customerName(o))+'</b><div class="muted small">'+esc(itemLabel(o))+'</div><div class="muted small">'+new Date(o.created_at).toLocaleString('pt-BR')+(o.notes?' · '+esc(o.notes):'')+'</div></div><div style="text-align:right;min-width:145px"><b>'+money(o.total)+'</b><div style="margin:5px 0">'+tag(o.status)+'</div>'+actions+'</div></div>'}
 let premiumState={labels:[],revenue:[],orders:[],mode:'revenue'};
 function premiumHour(value){const d=new Date(value);return Number.isFinite(d.getTime())?Number(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'}).format(d)):null}
 function premiumHoursFor(settings,all,first,today){
@@ -2315,6 +2315,7 @@ async function refreshMenuxOrders(){
 }
 const mxDispatchPending=new Set();
 async function mxConfirmDriver(order){
+ if(order.fulfillment!=='delivery')return false;
  const prompt=document.getElementById('mxDispatchConfirm');
  if(prompt.open)return false;
  document.getElementById('mxDispatchNumber').textContent='Pedido '+menuxOrderNumber(order);
@@ -2339,7 +2340,7 @@ document.addEventListener('click',async event=>{
  if(!transitions[item.status]?.includes(nextStatus))return;
  
  if(nextStatus==='cancelled'&&!confirm('Cancelar este pedido?'))return;
- const dispatch=nextStatus==='out_for_delivery';
+ const dispatch=item.fulfillment==='delivery'&&nextStatus==='out_for_delivery';
  if(dispatch&&mxDispatchPending.has(id))return;
  if(dispatch)mxDispatchPending.add(id);
  button.disabled=true;
@@ -2347,9 +2348,9 @@ document.addEventListener('click',async event=>{
  if(acknowledging){menuxAcknowledging.add(id);menuxSyncAlert()}
  try{
    if(dispatch){
-    const fresh=await sb.from('menux_checkout_orders').select('status,courier_id').eq('restaurant_id',item.restaurant_id).eq('id',id).single();
+    const fresh=await sb.from('menux_checkout_orders').select('status,courier_id,fulfillment').eq('restaurant_id',item.restaurant_id).eq('id',id).single();
     if(fresh.error)throw fresh.error;
-    if(fresh.data.status!=='ready')throw Error('O status mudou. Atualize os pedidos.');
+    if(fresh.data.status!=='ready'||fresh.data.fulfillment!=='delivery')throw Error('O status mudou. Atualize os pedidos.');
     item.courier_id=fresh.data.courier_id;
     if(!item.courier_id&&!await mxConfirmDriver(item))return;
     if(restaurant?.id!==item.restaurant_id)return;
@@ -2357,6 +2358,7 @@ document.addEventListener('click',async event=>{
    let update=sb.from('menux_checkout_orders')
      .update({status:nextStatus}).eq('restaurant_id',restaurant.id)
      .eq('id',id).eq('status',item.status);
+   if(nextStatus==='completed'||dispatch)update=update.eq('fulfillment',item.fulfillment);
    if(dispatch)update=item.courier_id?update.eq('courier_id',item.courier_id):update.is('courier_id',null);
    const {data,error}=await update.select('id');
    if(error)throw error;
