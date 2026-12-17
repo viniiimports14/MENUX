@@ -1993,6 +1993,11 @@ menuxBellAudio.volume=0.95;
 const menuxSoundButton=document.getElementById('menux-sound-toggle');
 const menuxAlertCount=document.getElementById('menux-alert-count');
 const menuxDefaultTitle=document.title;
+let menuxAudioBlocked=false;
+function menuxAudioTimeout(p){
+ let t;
+ return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(Error('Áudio suspenso')),2500)})]).finally(()=>clearTimeout(t));
+}
 let menuxSoundEnabled=true; // Ativo por padrão; respeita silenciamento salvo.
 let menuxAudioContext=null;
 let menuxAudioBuffer=null;
@@ -2023,6 +2028,11 @@ function menuxRestoreSoundPreference(){
  menuxUpdateSoundButton();
 }
 function menuxUpdateSoundButton(){
+ if(menuxAudioBlocked&&menuxSoundEnabled){
+  menuxSoundButton.textContent='🔔 Liberar som';
+  menuxSoundButton.title='Clique para liberar o som no navegador';
+  menuxSoundButton.setAttribute('aria-pressed','false');return;
+ }
  menuxSoundButton.textContent=menuxSoundEnabled?'🔊 Som ligado':'🔇 Ativar som';
  menuxSoundButton.setAttribute('aria-pressed',String(menuxSoundEnabled));
  menuxSoundButton.title=menuxSoundEnabled?'Clique para silenciar':'Clique para habilitar avisos sonoros';
@@ -2068,24 +2078,26 @@ async function playMenuxAlert(){
  try{
   // Usa o contexto previamente desbloqueado, sem depender de novo gesto.
   if(menuxAudioContext&&menuxAudioContext.state!=='running'){
-   await menuxAudioContext.resume();
+   try{await menuxAudioTimeout(menuxAudioContext.resume())}catch{/* tentar MP3 */}
   }
   if(generation!==menuxAlertGeneration||!menuxShouldRing())return;
   if(!menuxPlayBuffer()){
    menuxBellAudio.loop=true;
    menuxBellAudio.pause();
    menuxBellAudio.currentTime=0;
-   await menuxBellAudio.play();
+   await menuxAudioTimeout(menuxBellAudio.play());
    if(generation!==menuxAlertGeneration||!menuxShouldRing())menuxStopAlert();
   }
+  if(generation===menuxAlertGeneration){menuxAudioBlocked=false;menuxUpdateSoundButton()}
  }catch(e){
   if(generation!==menuxAlertGeneration||!menuxShouldRing())return;
+  menuxAudioBlocked=true;menuxUpdateSoundButton();
   console.warn('MENUX: áudio automático bloqueado:',e);
-  menuxNotice('🔔 NOVO PEDIDO! O navegador bloqueou a campainha. Abra a aba MENUX e clique em Ativar som para habilitar novamente.');
+  menuxNotice('🔔 NOVO PEDIDO! O navegador bloqueou a campainha. Abra a aba MENUX e clique em Liberar som para habilitar novamente.');
  }finally{menuxAlertInFlight=false}
 }
 menuxSoundButton.addEventListener('click',async()=>{
- if(menuxSoundEnabled){
+ if(menuxSoundEnabled&&!menuxAudioBlocked){
   menuxSoundEnabled=false;
   menuxStopAlert();
   localStorage.setItem(menuxSoundKey(),'off');
@@ -2101,10 +2113,10 @@ menuxSoundButton.addEventListener('click',async()=>{
   menuxBellAudio.currentTime=0;
   menuxBellAudio.loop=false;
   const test=menuxBellAudio.play();
-  const results=await Promise.allSettled([prepared,test]);
+  const results=await Promise.allSettled([menuxAudioTimeout(prepared),menuxAudioTimeout(test)]);
   if(results.every(r=>r.status==='rejected'))throw results[0].reason;
   if(results[0].status==='rejected')console.warn('MENUX: Web Audio não preparado, usando MP3:',results[0].reason);
-  menuxSoundEnabled=true;
+  menuxAudioBlocked=false;menuxSoundEnabled=true;
   localStorage.setItem(menuxSoundKey(),'on');
   menuxUpdateSoundButton();
   if(menuxShouldRing()){menuxStopAlert();menuxSyncAlert()}
@@ -2119,7 +2131,8 @@ menuxSoundButton.addEventListener('click',async()=>{
 menuxRestoreSoundPreference();
 // Tenta preparar o contexto após a primeira interação do lojista, sem tocar som de teste.
 // O desbloqueio deve começar durante o evento de clique, não após um await.
-document.addEventListener('pointerdown',function menuxUnlockOnInteraction(){
+for(const type of ['pointerdown','click','touchend'])document.addEventListener(type,function menuxUnlockOnInteraction(event){
+ if(menuxSoundButton.contains(event.target))return;
  if(!menuxSoundEnabled||!restaurant)return;
  if(menuxAudioContext?.state==='running'&&menuxAudioBuffer)return;
  void menuxPrepareWebAudio().then(menuxSyncAlert).catch(e=>console.warn('MENUX: ative o áudio novamente se necessário:',e));
@@ -2131,7 +2144,21 @@ document.addEventListener('keydown',function(event){
 },{capture:true});
 // Somente na Central de Pedidos: começa um novo dia às 00:00 no horário de Brasília.
 function menuxToday(){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=t=>parts.find(p=>p.type===t)?.value;return `${get('year')}-${get('month')}-${get('day')}`;}
-async function loadIncoming(){if(typeof sb==='undefined'||!sb||typeof restaurant==='undefined'||!restaurant){message.textContent='Aguarde o carregamento da loja e tente novamente.';return;}const day=menuxToday();const {data,error}=await sb.from('menux_checkout_orders').select('*').eq('restaurant_id',restaurant.id).eq('order_day',day).order('created_at',{ascending:false}).limit(100);if(error){message.textContent='Não foi possível consultar pedidos online: '+error.message;throw new Error(error.message);}onlineOrders=data||[];const ids=onlineOrders.map(o=>o.id);let items=[];if(ids.length){const r=await sb.from('menux_checkout_order_items').select('*').eq('restaurant_id',restaurant.id).in('order_id',ids);if(r.error){message.textContent='Erro ao carregar itens: '+r.error.message;throw new Error(r.error.message);}items=r.data||[];}if(window.menuxAutoPrintPoll)void window.menuxAutoPrintPoll(onlineOrders,items,restaurant);
+async function loadIncoming(){if(typeof sb==='undefined'||!sb||typeof restaurant==='undefined'||!restaurant){message.textContent='Aguarde o carregamento da loja e tente novamente.';return;}const day=menuxToday();const {data,error}=await sb.from('menux_checkout_orders').select('*').eq('restaurant_id',restaurant.id).eq('order_day',day).order('created_at',{ascending:false}).limit(100);if(error){message.textContent='Não foi possível consultar pedidos online: '+error.message;throw new Error(error.message);}onlineOrders=data||[];
+const pendingOrders=onlineOrders.filter(o=>o.status==='pending'&&o.source!=='manual');
+if(menuxAlertRestaurant!==restaurant.id){
+ menuxStopAlert();
+ menuxAcknowledging.clear();menuxAcknowledged.clear();
+ menuxAlertRestaurant=restaurant.id;
+ menuxKnownPending=null;
+ // Ao trocar de loja, recupera a preferência dessa loja (padrão: ligado).
+ menuxRestoreSoundPreference();
+}
+const idsNow=new Set(pendingOrders.map(o=>o.id));
+const previousPending=menuxKnownPending;
+menuxKnownPending=idsNow;
+menuxSyncAlert();
+const ids=onlineOrders.map(o=>o.id);let items=[];if(ids.length){const r=await sb.from('menux_checkout_order_items').select('*').eq('restaurant_id',restaurant.id).in('order_id',ids);if(r.error){message.textContent='Erro ao carregar itens: '+r.error.message;throw new Error(r.error.message);}items=r.data||[];}if(window.menuxAutoPrintPoll)void window.menuxAutoPrintPoll(onlineOrders,items,restaurant);
 message.textContent=onlineOrders.length+' pedido(s) online · Atualizar para consultar novos pedidos';
 const main=document.getElementById('menuxMainOrders');
 if(main){
@@ -2168,7 +2195,7 @@ main.innerHTML='<div class="menux-orders-header"><b>Pedidos de hoje <span class=
 window.__menuxOrderDetailItems=items;window.menuxCourierOrders=onlineOrders;
 
 }
-const pendingOrders=onlineOrders.filter(o=>o.status==='pending'&&o.source!=='manual');
+
 const alertButton=document.getElementById('menux-incoming-open');
 alertButton.hidden=!pendingOrders.length;
 alertButton.textContent='🔔 '+(pendingOrders.length===1?'1 pedido novo':pendingOrders.length+' pedidos novos');
@@ -2177,24 +2204,13 @@ document.title=pendingOrders.length?'('+pendingOrders.length+') '+menuxDefaultTi
 message.textContent=pendingOrders.length?'Você tem '+pendingOrders.length+' pedido(s) aguardando aceite. Acesse a aba Pedidos.'+(menuxSoundEnabled?'':' Clique em Ativar som para habilitar a campainha.'):'Nenhum pedido novo aguardando aceite.';
 list.innerHTML=pendingOrders.length?'<button type="button" id="menux-go-orders" style="background:#bfa366;color:#17151d;font-weight:700">Abrir Central de Pedidos</button>':'';
 const go=document.getElementById('menux-go-orders');if(go)go.onclick=()=>{box.hidden=true;document.querySelector('[data-go="orders"]')?.click();loadIncoming()};
-// Mostra pendentes já existentes, mas só toca para pedidos que chegam depois do primeiro carregamento.
-// Mantém o alerta enquanto houver pedidos ainda não aceitos.
-if(menuxAlertRestaurant!==restaurant.id){
- menuxStopAlert();
- menuxAcknowledging.clear();menuxAcknowledged.clear();
- menuxAlertRestaurant=restaurant.id;
- menuxKnownPending=null;
- // Ao trocar de loja, recupera a preferência dessa loja (padrão: ligado).
- menuxRestoreSoundPreference();
-}
-const idsNow=new Set(pendingOrders.map(o=>o.id));
 // No primeiro carregamento, pedidos realmente recentes também devem tocar.
 // O histórico da sessão impede que atualizações da página repitam o sino.
 const seen=menuxReadSeen();
 const now=Date.now();
 const newOrders=pendingOrders.filter(o=>{
  if(seen.has(o.id))return false;
- if(menuxKnownPending!==null)return !menuxKnownPending.has(o.id);
+ if(previousPending!==null)return !previousPending.has(o.id);
  const dateMs=Date.parse(o.created_at);
  return Number.isFinite(dateMs)&&now-dateMs>=0&&now-dateMs<=menuxAlertMaxRecentMs;
 });
@@ -2202,10 +2218,8 @@ const newOrders=pendingOrders.filter(o=>{
 const allSeen=new Set([...seen,...idsNow]);
 menuxStoreSeen(allSeen);
 if(newOrders.length){box.hidden=false}
-else if(menuxKnownPending===null&&pendingOrders.length){box.hidden=false}
+else if(previousPending===null&&pendingOrders.length){box.hidden=false}
 if(!pendingOrders.length)box.hidden=true;
-menuxKnownPending=idsNow;
-menuxSyncAlert();
 }
 
 // Detalhes grandes e legíveis; endereço enviado somente ao Google Maps após clique explícito.
