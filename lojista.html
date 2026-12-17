@@ -996,7 +996,7 @@ function menuxLastPageKey(){return user?.id&&restaurant?.id?'menux:last-panel-pa
 function menuxValidPanelPage(id){return typeof id==='string'&&Object.prototype.hasOwnProperty.call(titles,id)&&document.getElementById(id)?.classList.contains('page')}
 function menuxRememberPanelPage(id){const key=menuxLastPageKey();if(!key||!menuxValidPanelPage(id))return;try{sessionStorage.setItem(key,id)}catch(e){}}
 function menuxRestorePanelPage(){const key=menuxLastPageKey();let id=null;try{if(key)id=sessionStorage.getItem(key)}catch(e){}if(!menuxValidPanelPage(id))return;const nav=[...document.querySelectorAll('.nav button[data-page]')].find(b=>b.dataset.page===id&&!b.disabled);if(nav)nav.click();else showPage(id)}
-function showPage(id){if(id==='indique')void window.menuxIndique?.();if(!menuxValidPanelPage(id))return;if(id==='cash'||id==='tabs')void window.menuxOpsLoad?.(id);menuxRememberPanelPage(id);if(id==='costs')void window.menuxCostsOpen?.();if(id==='motoboys')void window.menuxLoadCouriers?.();if(id==='overview'&&typeof menuxRenderReviewInsights==='function')void menuxRenderReviewInsights();if(id==='orders'&&typeof window.menuxRefreshReviewInvites==='function')void window.menuxRefreshReviewInvites();if(id==='reviews'&&typeof window.menuxLoadReviews==='function')void window.menuxLoadReviews();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));$('title').textContent=titles[id]||'Menux';if(id==='hours'&&typeof menuxLoadHours==='function')void menuxLoadHours().catch(e=>{const m=document.getElementById('menuxHoursMsg');if(m)m.textContent='Não foi possível carregar os horários: '+e.message});window.scrollTo({top:0,behavior:'smooth'})}
+function showPage(id){if(id==='indique')void window.menuxIndique?.();if(!menuxValidPanelPage(id))return;if(id==='cash'||id==='tabs')void window.menuxOpsLoad?.(id);menuxRememberPanelPage(id);if(id==='overview'&&restaurant?.id)void menuxRenderOverviewOnline();if(['menu','customers','delivery'].includes(id)&&restaurant?.id)void load();if(id==='costs')void window.menuxCostsOpen?.();if(id==='motoboys')void window.menuxLoadCouriers?.();if(id==='overview'&&typeof menuxRenderReviewInsights==='function')void menuxRenderReviewInsights();if(id==='orders'&&typeof window.menuxRefreshReviewInvites==='function')void window.menuxRefreshReviewInvites();if(id==='reviews'&&typeof window.menuxLoadReviews==='function')void window.menuxLoadReviews();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));$('title').textContent=titles[id]||'Menux';if(id==='hours'&&typeof menuxLoadHours==='function')void menuxLoadHours().catch(e=>{const m=document.getElementById('menuxHoursMsg');if(m)m.textContent='Não foi possível carregar os horários: '+e.message});window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>{showPage(b.dataset.page);if(b.dataset.page==='catalog')loadCatalog().catch(e=>notice(e.message,true));}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)showPage(b.dataset.go)});
 async function query(table,columns='*'){const {data,error}=await sb.from(table).select(columns).eq('restaurant_id',restaurant.id).limit(1000);if(error)throw Error(table+': '+error.message);return data||[]}
@@ -1032,11 +1032,27 @@ function chart(el,labels,values){if(el!=='hourChart')return;premiumState.labels=
 function premiumDraw(){const t=$('hourChart'),st=premiumState;if(!t)return;const v=(st.mode==='orders'?st.orders:st.revenue).map(x=>Math.max(0,Number(x)||0));if(!v.length)return;const w=620,h=195,L=70,R=18,T=18,B=34,ph=h-T-B,max=Math.max(st.mode==='orders'?4:1,...v),x=i=>L+(w-L-R)*i/Math.max(1,v.length-1),y=n=>T+ph*(1-n/max),fmt=n=>st.mode==='orders'?String(Math.round(n)):money(n);const pts=v.map((n,i)=>[x(i),y(n)]);let line='M'+pts[0].join(',');for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i],m=(p[0]+q[0])/2;line+=' C'+m+','+p[1]+' '+m+','+q[1]+' '+q.join(',')}const area=line+' L'+x(v.length-1)+','+(T+ph)+' L'+L+','+(T+ph)+' Z';const grid=Array.from({length:5},(_,i)=>{const n=max*(4-i)/4,yy=y(n);return '<path d="M'+L+' '+yy+'H'+(w-R)+'" class="premium-gridline"/><text x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end">'+esc(fmt(n))+'</text>'}).join('');t.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" class="premium-svg" role="img" aria-label="Desempenho por horário"><defs><linearGradient id="premiumGoldArea" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#e9b84f" stop-opacity=".65"/><stop offset="100%" stop-color="#e9b84f" stop-opacity=".04"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#premiumGoldArea)"/><path d="'+line+'" stroke="#e9b84f" stroke-width="3" fill="none" class="premium-chart-line"/>'+pts.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" tabindex="0" class="premium-dot" aria-label="'+esc(st.labels[i]+' '+fmt(v[i]))+'"><title>'+esc(st.labels[i]+' · '+fmt(v[i]))+'</title></circle>').join('')+st.labels.map((l,i)=>(v.length<=16||i%2===0||i===v.length-1)?'<text x="'+x(i)+'" y="'+(h-10)+'" text-anchor="middle">'+esc(l)+'</text>':'').join('')+'</svg>'}
 function premiumTypes(all){const groups=[['delivery','Entrega','#9762f5'],['pickup','Retirada','#f1bb4d'],['table','Mesa','#f05491']];const n=all.length;const counts=groups.map(([key])=>all.filter(o=>key==='pickup'?!['delivery','table'].includes(o.fulfillment):o.fulfillment===key).length);let offset=0;const stops=groups.map((g,i)=>{const from=offset;offset+=n?counts[i]/n*100:0;return g[2]+' '+from+'% '+offset+'%'});$('premiumTypes').innerHTML='<div class="premium-donut" style="--segments:'+(n?'conic-gradient('+stops.join(',')+')':'var(--line)')+'"><div><b>'+n+'</b><span>Pedidos</span></div></div><div class="premium-type-legend">'+groups.map((g,i)=>'<div><i style="background:'+g[2]+'"></i><span>'+g[1]+'</span><b>'+(n?Math.round(counts[i]/n*100):0)+'%</b></div>').join('')+'</div>'}
 function premiumRecent(all){$('recentOrders').innerHTML=all.slice(0,5).map(o=>'<div class="premium-order-row"><div><b>#'+esc(String(o.daily_number||o.id.slice(0,8)).padStart(o.daily_number?3:0,'0'))+'</b><small>'+esc(new Date(o.created_at).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}))+'</small></div><div class="premium-order-name">'+esc(o.customer_name||'Cliente')+'</div><span class="premium-order-type">'+esc(o.fulfillment==='delivery'?'Entrega':o.fulfillment==='table'?'Mesa':'Retirada')+'</span><b>'+money(o.total)+'</b><div>'+tag(o.status)+'</div></div>').join('')||'<div class="empty">Nenhum pedido no período.</div>'}
-async function premiumSummary(today,first,period,request,selected){const d=new Date(first+'T12:00:00Z'),prevEnd=new Date(d);prevEnd.setUTCDate(prevEnd.getUTCDate()-1);const prevStart=new Date(d);if(period==='month')prevStart.setUTCMonth(prevStart.getUTCMonth()-1);else if(period==='year')prevStart.setUTCFullYear(prevStart.getUTCFullYear()-1);else prevStart.setUTCDate(prevStart.getUTCDate()-(period==='custom'?1+Math.round((new Date(today+'T12:00:00Z')-d)/86400000):period==='7'?7:period==='15'?15:1));const iso=x=>x.toISOString().slice(0,10);async function read(from,to){const out=[];for(let p=0;p<100;p++){const {data,error}=await sb.from('menux_checkout_orders').select('id,status,total,fulfillment,delivery_fee,delivery_discount').eq('restaurant_id',restaurant.id).gte('order_day',from).lte('order_day',to).order('id').range(p*500,p*500+499);if(error)throw error;out.push(...(data||[]));if(!data||data.length<500)return out}throw Error('Limite de consulta')}const stats=rows=>{const c=rows.filter(o=>o.status==='completed'),v=c.reduce((sum,o)=>sum+Number(o.total||0),0);return [v,rows.length,rows.filter(o=>!['completed','cancelled'].includes(o.status)).length,c.length?v/c.length:0]};try{const [month,prior,current]=await Promise.all([period==='custom'?selected:read(today.slice(0,7)+'-01',today),read(iso(prevStart),iso(prevEnd)),selected]);if(request!==menuxOverviewRequest)return;const m=stats(month),p=stats(prior),c=stats(current);$('premiumMonthRevenue').textContent=money(m[0]);mxFreightStats.paint('mxMonthFees',month);$('premiumMonthOrders').textContent=m[1];$('premiumMonthTicket').textContent=money(m[3]);$('mxSummaryHeading').textContent=period==='custom'?'▦ Resumo do período':'▦ Resumo do mês';$('premiumMonthNote').textContent=period==='custom'?'Comparação com '+iso(prevStart).split('-').reverse().join('/')+' a '+iso(prevEnd).split('-').reverse().join('/'):'Mês atual · pedidos online';['revenue','orderCount','inProgress','ticket'].forEach((id,i)=>{const el=$('premiumDelta_'+id),pct=p[i]?100*(c[i]-p[i])/p[i]:null;el.className='premium-delta '+(pct===null?'':pct>0?'up':pct<0?'down':'');el.textContent=pct===null?'Sem base anterior':(pct>0?'↗ +':pct<0?'↘ ':'')+pct.toFixed(1).replace('.',',')+'% · período anterior'})}catch(e){if(request===menuxOverviewRequest)$('premiumMonthNote').textContent='Resumo indisponível'}} 
+const mxPastSummaries=new Map();
+async function premiumSummary(today,first,period,request,selected){const d=new Date(first+'T12:00:00Z'),prevEnd=new Date(d);prevEnd.setUTCDate(prevEnd.getUTCDate()-1);const prevStart=new Date(d);if(period==='month')prevStart.setUTCMonth(prevStart.getUTCMonth()-1);else if(period==='year')prevStart.setUTCFullYear(prevStart.getUTCFullYear()-1);else prevStart.setUTCDate(prevStart.getUTCDate()-(period==='custom'?1+Math.round((new Date(today+'T12:00:00Z')-d)/86400000):period==='7'?7:period==='15'?15:1));const iso=x=>x.toISOString().slice(0,10);async function read(from,to){
+ const store=restaurant.id;
+ if(from>=first&&to<=today)return selected.filter(o=>o.order_day>=from&&o.order_day<=to);
+ if(from<first&&to===today){
+  const before=iso(prevEnd);
+  return [...await read(from,before),...selected];
+ }
+ const key=[store,from,to].join('|'),cached=mxPastSummaries.get(key);
+ if(to<menuxBRDate(new Date())&&cached&&Date.now()-cached.at<300000)return cached.rows;
+ const out=[];for(let p=0;p<100;p++){const {data,error}=await sb.from('menux_checkout_orders').select('id,status,total,fulfillment,delivery_fee,delivery_discount').eq('restaurant_id',store).gte('order_day',from).lte('order_day',to).order('id').range(p*500,p*500+499);if(error)throw error;out.push(...(data||[]));if(!data||data.length<500){
+  if(to<menuxBRDate(new Date())){
+   if(mxPastSummaries.size>=6)mxPastSummaries.delete(mxPastSummaries.keys().next().value);
+   mxPastSummaries.set(key,{at:Date.now(),rows:out});
+  }
+  return out;
+ }}throw Error('Limite de consulta')}const stats=rows=>{const c=rows.filter(o=>o.status==='completed'),v=c.reduce((sum,o)=>sum+Number(o.total||0),0);return [v,rows.length,rows.filter(o=>!['completed','cancelled'].includes(o.status)).length,c.length?v/c.length:0]};try{const [month,prior,current]=await Promise.all([period==='custom'?selected:read(today.slice(0,7)+'-01',today),read(iso(prevStart),iso(prevEnd)),selected]);if(request!==menuxOverviewRequest)return;const m=stats(month),p=stats(prior),c=stats(current);$('premiumMonthRevenue').textContent=money(m[0]);mxFreightStats.paint('mxMonthFees',month);$('premiumMonthOrders').textContent=m[1];$('premiumMonthTicket').textContent=money(m[3]);$('mxSummaryHeading').textContent=period==='custom'?'▦ Resumo do período':'▦ Resumo do mês';$('premiumMonthNote').textContent=period==='custom'?'Comparação com '+iso(prevStart).split('-').reverse().join('/')+' a '+iso(prevEnd).split('-').reverse().join('/'):'Mês atual · pedidos online';['revenue','orderCount','inProgress','ticket'].forEach((id,i)=>{const el=$('premiumDelta_'+id),pct=p[i]?100*(c[i]-p[i])/p[i]:null;el.className='premium-delta '+(pct===null?'':pct>0?'up':pct<0?'down':'');el.textContent=pct===null?'Sem base anterior':(pct>0?'↗ +':pct<0?'↘ ':'')+pct.toFixed(1).replace('.',',')+'% · período anterior'})}catch(e){if(request===menuxOverviewRequest)$('premiumMonthNote').textContent='Resumo indisponível'}} 
 
 function topItems(){const count={};const valid=new Set(orders.filter(isDone).map(o=>o.id));items.filter(x=>valid.has(x.order_id)).forEach(x=>count[x.product_name]=(count[x.product_name]||0)+x.quantity);return Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,6)}
 function render(){const now=new Date(),p=$('period').value;const filtered=orders.filter(o=>{const d=new Date(o.created_at);if(p==='custom'){const day=menuxBRDate(d);return day>=$('mxOverviewStart').value&&day<=$('mxOverviewEnd').value}return p==='today'?d.toDateString()===now.toDateString():(p==='7'||p==='15')?d>=new Date(Date.now()-Number(p)*86400000):p==='month'?d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear():d.getFullYear()===now.getFullYear()});const completed=filtered.filter(isDone),revenue=completed.reduce((n,o)=>n+Number(o.total),0);$('revenue').textContent=money(revenue);$('ticket').textContent=money(completed.length?revenue/completed.length:0);$('orderCount').textContent=filtered.length;$('inProgress').textContent=filtered.filter(o=>!isDone(o)&&!isCancelled(o)).length;if(!premiumState.labels.length)premiumRenderHours(null,filtered,completed,menuxBRDate(now),menuxBRDate(now));const tops=topItems();const topHtml=tops.length?tops.map(([name,count])=>'<div><div class="item"><b>'+esc(name)+'</b><span class="muted small">'+count+' un.</span></div><div class="track"><div class="fill" style="width:'+count/tops[0][1]*100+'%"></div></div></div>').join(''):'<div class="empty">Sem vendas concluídas.</div>';$('topProducts').innerHTML=topHtml;$('recentOrders').innerHTML=orders.slice(0,5).map(o=>orderHtml(o)).join('')||'<div class="empty">Nenhum pedido.</div>';$('ordersList').innerHTML=orders.filter(o=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(o.created_at))===new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())).map(o=>orderHtml(o,true)).join('')||'<div class="empty">Nenhum outro pedido de hoje.</div>';
-menuxRenderOnboarding();void menuxRenderOverviewOnline();refreshCategorySuggestions();$('productsBody').innerHTML=products.map(x=>'<tr><td><b>'+esc(x.name)+'</b><div class="muted small">'+esc(x.category||'Sem categoria')+'</div></td><td>'+money(x.price)+'</td><td>'+('<span class="menux-product-status">'+(x.active?'<span class="tag green">Disponível</span>':'<span class="tag">Oculto</span>')+'<button type="button" class="menux-product-switch" role="switch" aria-label="Disponibilidade do produto" aria-checked="'+(x.active?'true':'false')+'" title="'+(x.active?'Pausar produto':'Ativar produto')+'" data-toggle-product="'+x.id+'"><span aria-hidden="true"></span></button></span>')+'</td><td><button class="btn" data-options-product="'+x.id+'">Opções</button> <button class="btn" data-variants-product="'+x.id+'">Variações</button> <button class="btn" data-edit-product="'+x.id+'">Editar</button> <button class="btn" data-delete-product="'+x.id+'">Excluir</button></td></tr>').join('')||'<tr><td colspan="4">Nenhum produto cadastrado.</td></tr>';
+menuxRenderOnboarding();if($('overview').classList.contains('active'))void menuxRenderOverviewOnline();refreshCategorySuggestions();$('productsBody').innerHTML=products.map(x=>'<tr><td><b>'+esc(x.name)+'</b><div class="muted small">'+esc(x.category||'Sem categoria')+'</div></td><td>'+money(x.price)+'</td><td>'+('<span class="menux-product-status">'+(x.active?'<span class="tag green">Disponível</span>':'<span class="tag">Oculto</span>')+'<button type="button" class="menux-product-switch" role="switch" aria-label="Disponibilidade do produto" aria-checked="'+(x.active?'true':'false')+'" title="'+(x.active?'Pausar produto':'Ativar produto')+'" data-toggle-product="'+x.id+'"><span aria-hidden="true"></span></button></span>')+'</td><td><button class="btn" data-options-product="'+x.id+'">Opções</button> <button class="btn" data-variants-product="'+x.id+'">Variações</button> <button class="btn" data-edit-product="'+x.id+'">Editar</button> <button class="btn" data-delete-product="'+x.id+'">Excluir</button></td></tr>').join('')||'<tr><td colspan="4">Nenhum produto cadastrado.</td></tr>';
 $('customerCount').textContent=customers.length;$('customerBuyers').textContent=new Set(orders.map(o=>o.customer_id).filter(Boolean)).size;$('linkedOrders').textContent=orders.filter(o=>o.customer_id).length;$('customerTicket').textContent=money(orders.filter(isDone).length?orders.filter(isDone).reduce((a,o)=>a+Number(o.total),0)/orders.filter(isDone).length:0);$('customersBody').innerHTML=customers.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.phone||'—')+'</td><td>'+orders.filter(o=>o.customer_id===c.id).length+'</td><td><button class="btn" data-edit-customer="'+c.id+'">Editar</button></td></tr>').join('')||'<tr><td colspan="4">Nenhum cliente.</td></tr>';
 const allDone=orders.filter(isDone),allSum=allDone.reduce((a,o)=>a+Number(o.total),0);$('areasBody').innerHTML=areas.map(a=>'<tr><td><span class="menux-area-pin" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><strong>'+esc(a.name)+'</strong></td><td class="menux-area-fee">'+money(a.delivery_fee)+'</td><td><span class="mxAreaSwitch"><span class="tag '+(a.active?'green':'')+'">'+(a.active?'Disponível':'Oculto')+'</span><button type="button" role="switch" class="mxSlide" data-toggle-area="'+a.id+'" aria-checked="'+!!a.active+'" aria-label="Atender '+esc(a.name)+'"></button></span></td><td><div class="menux-area-actions"><button class="btn" data-edit-area="'+a.id+'" title="Editar região"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m14 5 5 5M4 20l5-1 12-12-4-4L5 15z"/></svg>Editar</button><button class="btn" data-delete-area="'+a.id+'" title="Excluir região" aria-label="Excluir região"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div></td></tr>').join('')||'<tr><td colspan="4">Nenhuma região cadastrada.</td></tr>';$('storeForm').elements.name.value=restaurant.name;$('storeForm').elements.slug.value=restaurant.slug||'';$('storeName').textContent=restaurant.name;$('avatar').textContent=restaurant.name.slice(0,2).toUpperCase()}
 
@@ -1640,7 +1656,22 @@ if(supportId){
  if(admins?.length){location.replace('master.html');return;}
  await initSession();
 }}catch(err){$('authError').textContent=err.message}})();
-setInterval(()=>{if(restaurant&&document.visibilityState==='visible')load()},20000);
+// As edições locais já chamam load(). Atualizar as listas auxiliares em uso.
+setInterval(()=>{
+ if(restaurant&&!document.hidden&&document.querySelector('#menu.active,#customers.active,#delivery.active'))void load();
+},300000);
+let mxOverviewTimer;
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&restaurant?.id&&$('overview').classList.contains('active'))void menuxRenderOverviewOnline();
+});
+window.addEventListener('menux-orders-changed',()=>{
+ clearTimeout(mxOverviewTimer);
+ mxOverviewTimer=setTimeout(()=>{
+  if(document.hidden)return;
+  if(document.querySelector('#overview.active'))void menuxRenderOverviewOnline();
+  window.menuxRefreshPaymentCards?.();
+ },500);
+});
 
 let optionProductId=null,optionGroups=[];
 function parseOptionLines(raw){
@@ -2007,7 +2038,7 @@ $('catalogForm').addEventListener('submit',async e=>{
 </style>
 <dialog id="menuxOrderDialog" aria-labelledby="menuxOrderDialogTitle"><div class="menux-detail-wrap"><div class="menux-detail-head"><h2 id="menuxOrderDialogTitle">Detalhes do pedido</h2><button class="menux-detail-close" type="button" data-close-menux-details aria-label="Fechar detalhes">×</button></div><div id="menuxOrderDialogContent"></div></div></dialog>
 <script>
-(function(){const box=document.getElementById('menux-incoming'),list=document.getElementById('menux-incoming-list'),message=document.getElementById('menux-incoming-message');document.getElementById('menux-incoming-open').onclick=()=>{box.hidden=false;loadIncoming()};document.getElementById('menux-incoming-close').onclick=()=>box.hidden=true;const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const menuxOrderNumber=o=>o&&o.daily_number!=null?'#'+String(o.daily_number).padStart(3,'0'):'#'+String(o?.id||'').slice(0,8).toUpperCase();const moneyIncoming=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);const statusNames={pending:'Recebido',accepted:'Aceito',preparing:'Preparando',ready:'Pronto',out_for_delivery:'Saiu para entrega',completed:'Concluído',cancelled:'Cancelado'};let onlineOrders=[];
+(function(){const box=document.getElementById('menux-incoming'),list=document.getElementById('menux-incoming-list'),message=document.getElementById('menux-incoming-message');document.getElementById('menux-incoming-open').onclick=()=>{box.hidden=false;refreshMenuxOrders()};document.getElementById('menux-incoming-close').onclick=()=>box.hidden=true;const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const menuxOrderNumber=o=>o&&o.daily_number!=null?'#'+String(o.daily_number).padStart(3,'0'):'#'+String(o?.id||'').slice(0,8).toUpperCase();const moneyIncoming=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);const statusNames={pending:'Recebido',accepted:'Aceito',preparing:'Preparando',ready:'Pronto',out_for_delivery:'Saiu para entrega',completed:'Concluído',cancelled:'Cancelado'};let onlineOrders=[];
 // Áudio aprovado para a MENUX. O MP3 deve estar na mesma pasta de lojista.html.
 // Alerta TRIM-TRIM: decodifica o MP3 no gesto de clique para usar Web Audio
 // nas próximas consultas. Safari pode suspender o contexto em segundo plano;
@@ -2169,7 +2200,47 @@ document.addEventListener('keydown',function(event){
 },{capture:true});
 // Somente na Central de Pedidos: começa um novo dia às 00:00 no horário de Brasília.
 function menuxToday(){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=t=>parts.find(p=>p.type===t)?.value;return `${get('year')}-${get('month')}-${get('day')}`;}
-async function loadIncoming(){if(typeof sb==='undefined'||!sb||typeof restaurant==='undefined'||!restaurant){message.textContent='Aguarde o carregamento da loja e tente novamente.';return;}const day=menuxToday();const {data,error}=await sb.from('menux_checkout_orders').select('*').eq('restaurant_id',restaurant.id).eq('order_day',day).order('created_at',{ascending:false}).limit(100);if(error){message.textContent='Não foi possível consultar pedidos online: '+error.message;throw new Error(error.message);}onlineOrders=data||[];
+// Cache em memória apenas para a loja e o dia atuais. O servidor aplica RLS em cada consulta.
+let mxSnapshot=null;
+async function mxReadOrders(id,day){
+ const key=id+'|'+day;
+ const prior=mxSnapshot?.key===key?mxSnapshot.rows:null;
+ const rows=new Map(prior||[]);
+ let changed=!prior;
+ try{
+  const known=Object.fromEntries([...rows].map(([key,v])=>[key,v.version]));
+  const {data,error}=await sb.rpc('menux_order_delta',{p_store:id,p_day:day,p_known:known});
+  if(error||!Array.isArray(data?.changed)||!Array.isArray(data?.removed))throw error||Error('Resposta inválida');
+  changed=changed||!!(data.changed.length||data.removed.length);
+  for(const key of data.removed)rows.delete(key);
+  for(const v of data.changed){
+   if(v.order?.restaurant_id!==id||v.order.order_day!==day||!Array.isArray(v.items))throw Error('Pedido inválido');
+   rows.set(v.order.id,v);
+  }
+ }catch(err){
+  // Compatibilidade se a RPC estiver indisponível. Não misturar dados parciais com o cache.
+  console.warn('MENUX: consulta completa de contingência',err);
+  const {data,error}=await sb.from('menux_checkout_orders').select('*').eq('restaurant_id',id).eq('order_day',day).order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  const orders=data||[],items=[];
+  if(orders.length){
+   const r=await sb.from('menux_checkout_order_items').select('*').eq('restaurant_id',id).in('order_id',orders.map(o=>o.id));
+   if(r.error)throw r.error;
+   items.push(...r.data);
+  }
+  return {orders,items,changed:true,snapshot:null};
+ }
+ const entries=[...rows.values()].sort((a,b)=>Date.parse(b.order.created_at)-Date.parse(a.order.created_at)||b.order.id.localeCompare(a.order.id));
+ return {orders:entries.map(v=>v.order),items:entries.flatMap(v=>v.items),changed,snapshot:{key,rows}};
+}
+async function loadIncoming(){if(typeof sb==='undefined'||!sb||typeof restaurant==='undefined'||!restaurant){message.textContent='Aguarde o carregamento da loja e tente novamente.';return;}const day=menuxToday();
+const id=restaurant.id;
+const result=await mxReadOrders(id,day);
+if(restaurant?.id!==id||menuxToday()!==day){menuxRefreshQueued=true;return}
+mxSnapshot=result.snapshot;
+onlineOrders=result.orders;
+const items=result.items;
+if(result.changed)window.dispatchEvent(new Event('menux-orders-changed'));
 const pendingOrders=onlineOrders.filter(o=>o.status==='pending'&&o.source!=='manual');
 if(menuxAlertRestaurant!==restaurant.id){
  menuxStopAlert();
@@ -2183,7 +2254,7 @@ const idsNow=new Set(pendingOrders.map(o=>o.id));
 const previousPending=menuxKnownPending;
 menuxKnownPending=idsNow;
 menuxSyncAlert();
-const ids=onlineOrders.map(o=>o.id);let items=[];if(ids.length){const r=await sb.from('menux_checkout_order_items').select('*').eq('restaurant_id',restaurant.id).in('order_id',ids);if(r.error){message.textContent='Erro ao carregar itens: '+r.error.message;throw new Error(r.error.message);}items=r.data||[];}if(window.menuxAutoPrintPoll)void window.menuxAutoPrintPoll(onlineOrders,items,restaurant);
+if(window.menuxAutoPrintPoll)void window.menuxAutoPrintPoll(onlineOrders,items,restaurant);
 message.textContent=onlineOrders.length+' pedido(s) online · Atualizar para consultar novos pedidos';
 const main=document.getElementById('menuxMainOrders');
 if(main){
@@ -2921,7 +2992,7 @@ by('menuxSubCopyPayload').addEventListener('click',()=>{if(menuxPixPayload)copy(
 window.menuxLoadCheckout=load;by('menuxSubRefresh').addEventListener('click',load);
 document.querySelector('[data-page="subscription"]').addEventListener('click',load);
 // Atualiza avisos na página inicial, inclusive ao virar o dia.
-setInterval(()=>{if(typeof restaurant!=='undefined'&&restaurant?.id&&(lastStore!==restaurant.id||Date.now()-loadedAt>60000))load();},15000);
+setInterval(()=>{if(!document.hidden&&typeof restaurant!=='undefined'&&restaurant?.id&&(lastStore!==restaurant.id||Date.now()-loadedAt>(document.querySelector('#subscription.active')?60000:300000)))load();},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-loadedAt>60000)load();});
 })();
 </script>
@@ -4253,7 +4324,7 @@ window.menuxLoadReviews=load;el('menuxReviewsRefresh').addEventListener('click',
    const seen=new Set(),hidden=done();
    const orders=(data||[]).filter(o=>{const p=phone(o.customer_phone);if(!p||seen.has(p))return false;seen.add(p);return !hidden[p]});
    const signature=restaurant.id+'|'+today+'|'+orders.map(o=>o.id).join('|')+'|'+Object.keys(hidden).sort().join('|');
-   await checkReminder(today,orders.length);
+   mxReviewCount=orders.length;mxReviewAt=Date.now();await checkReminder(today,orders.length);
    if(signature===lastSignature&&lastTenant===restaurant.id)return;
    lastSignature=signature;lastTenant=restaurant.id;
    list.innerHTML=orders.length?orders.map(o=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)"><span><strong>'+safe(o.customer_name||'Cliente')+'</strong><span class="muted small"> · Pedido concluído hoje</span></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-menux-invite="'+safe(o.id)+'">WhatsApp ⭐</button><button type="button" class="btn" data-menux-invite-done="'+safe(o.id)+'">✓ Enviado / concluído</button></span></div>').join(''):'Nenhum cliente aguardando convite hoje.';
@@ -4282,7 +4353,13 @@ window.menuxLoadReviews=load;el('menuxReviewsRefresh').addEventListener('click',
  window.menuxRefreshReviewInvites=load;
 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastSignature='';void load()}});
- setInterval(()=>{if(!document.hidden&&restaurant?.id)void load()},60000);
+ let mxReviewCount=null,mxReviewAt=0;
+ window.addEventListener('menux-orders-changed',()=>{mxReviewAt=0});
+ setInterval(()=>{
+  if(document.hidden||!restaurant?.id)return;
+  if(mxReviewCount===null||Date.now()-mxReviewAt>=300000)void load();
+  else void checkReminder(day(),mxReviewCount).catch(console.warn);
+ },60000);
  // A fila e o lembrete continuam sendo atualizados mesmo com outra aba do painel selecionada.
  setTimeout(()=>{if(restaurant?.id)void load()},1500);
 })();
@@ -4548,7 +4625,10 @@ for(const card of cards){state.set(card,{seq:0});if(card.dataset.paymentCard==='
  continue;
 }const period=card.querySelector('[data-pay-period]');card.querySelector('[data-pay-start]').value=card.querySelector('[data-pay-end]').value=today();period.onchange=()=>{card.querySelector('[data-pay-dates]').hidden=period.value!=='custom';if(period.value!=='custom')void load(card)};card.querySelector('[data-pay-apply]').onclick=()=>void load(card)}
 window.menuxRefreshPaymentCards=()=>{for(const card of cards)if(card.closest('.page')?.classList.contains('active'))void load(card)};
-const observer=new MutationObserver(()=>window.menuxRefreshPaymentCards());for(const card of cards)observer.observe(card.closest('.page'),{attributes:true,attributeFilter:['class']});let last='';setInterval(()=>{const id=restaurant?.id||'';if(!id)return;if(id!==last){last=id;window.menuxRefreshPaymentCards()}},1000);setInterval(()=>{if(document.visibilityState==='visible')window.menuxRefreshPaymentCards()},30000);
+const observer=new MutationObserver(()=>window.menuxRefreshPaymentCards());for(const card of cards)observer.observe(card.closest('.page'),{attributes:true,attributeFilter:['class']});let last='';setInterval(()=>{const id=restaurant?.id||'';if(!id)return;if(id!==last){last=id;window.menuxRefreshPaymentCards()}},1000);setInterval(()=>{if(!document.hidden){
+ if(document.querySelector('#overview.active')&&restaurant?.id)void menuxRenderOverviewOnline();
+ window.menuxRefreshPaymentCards();
+}},300000);
 })();
 </script><style id="menux-overview-vip-layout">
 #overview .premium-primary>.menux-growth-panel{border:1px solid color-mix(in srgb,var(--gold) 68%,var(--line));background:linear-gradient(115deg,color-mix(in srgb,var(--gold) 15%,var(--panel)),var(--panel) 62%);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--gold) 30%,transparent),0 6px 22px #0001;padding:20px 22px}
