@@ -3423,8 +3423,8 @@ async function open(orderId=null){if(!sb||!restaurant?.id){alert('Aguarde o carr
   const wrap=document.createElement('div');wrap.className='menux-qr-code';
   const img=document.createElement('img');img.src=src;img.alt='QR Code para pedir na mesa '+n;wrap.appendChild(img);
   const instruction=document.createElement('div');instruction.className='menux-qr-instruction';instruction.textContent='Aponte a câmera para o QR Code e faça seu pedido.';
-  const logoUrl=storefrontSettings?.logo_url;
-  if(logoUrl&&/^https:\/\//i.test(logoUrl)){const logo=document.createElement('img');logo.className='menux-qr-store-logo';logo.src=logoUrl;logo.alt='Logo da loja';logo.addEventListener('error',()=>logo.remove(),{once:true});box.appendChild(logo);}
+  const logoUrl=tableLogo;
+  if(logoUrl){const logo=document.createElement('img');logo.className='menux-qr-store-logo';logo.alt='Logo de '+restaurant.name;logo.src=logoUrl;box.appendChild(logo);}
   const brand=document.createElement('div');brand.className='menux-qr-brand';const mark=document.createElement('img');mark.src='./menux-icon-192.png';mark.alt='';mark.addEventListener('error',()=>mark.remove(),{once:true});brand.append(mark,document.createTextNode('MENUX'));
   box.append(title,wrap,instruction,brand);return box;
  }
@@ -3439,10 +3439,42 @@ async function open(orderId=null){if(!sb||!restaurant?.id){alert('Aguarde o carr
   status.textContent=rendered.length+' mesa(s) pronta(s) para impressão.'+(rendered.length>4?' Prévia das quatro primeiras; todas serão impressas.':'');
   return rendered;
  }
- document.getElementById('menuxQrGenerate').addEventListener('click',()=>{try{build()}catch(e){status.textContent=e.message;preview.replaceChildren()}});
- document.getElementById('menuxQrPrint').addEventListener('click',()=>{
+ let tableLogo='',qrBusy=false;
+ const generateBtn=document.getElementById('menuxQrGenerate'),printBtn=document.getElementById('menuxQrPrint');
+ function imageReady(img){
+  return new Promise((resolve,reject)=>{
+   const finish=()=>{clearTimeout(timer);img.onload=img.onerror=null;img.naturalWidth?resolve():reject(Error('Imagem indisponível.'))};
+   const timer=setTimeout(finish,12000);
+   if(img.complete)finish();else img.onload=img.onerror=finish;
+  });
+ }
+ async function resolveLogo(id){
+  const {data,error}=await sb.from('storefront_settings').select('logo_url').eq('restaurant_id',id).maybeSingle();
+  if(error&&storefrontSettings?.restaurant_id!==id)throw Error('Não foi possível consultar a logo. Tente novamente.');
+  const src=String((error?storefrontSettings:data)?.logo_url||'').trim();
+  if(!src)return '';
+  for(let retry=0;retry<2;retry++){
+   const img=new Image(),url=new URL(src,location.href);
+   if(retry)url.searchParams.set('mxLogo',String(Date.now()));
+   img.src=url.href;
+   try{await imageReady(img);return img.src}catch{}
+  }
+  throw Error('Não foi possível carregar a logo da loja. Confira a imagem em Site da loja e tente novamente.');
+ }
+ async function refreshQr(print=false){
+  if(qrBusy||!restaurant?.id)return;
+  const id=restaurant.id;
+  qrBusy=generateBtn.disabled=printBtn.disabled=true;
+  status.textContent='Carregando a identidade da loja…';
   try{
+   getConfig();
+   tableLogo=await resolveLogo(id);
+   if(id!==restaurant?.id)return;
    build();
+   if(!print)return;
+
+
+
    for(let i=0;i<rendered.length;i+=4){
     const page=document.createElement('div');page.className='menux-qr-print-page';
     for(const item of rendered.slice(i,i+4))page.appendChild(makePaper(item.n,item.src,orientation.value));
@@ -3450,13 +3482,19 @@ async function open(orderId=null){if(!sb||!restaurant?.id){alert('Aguarde o carr
    }
    document.body.classList.add('menux-print-qr');
    const imgs=[...printPages.querySelectorAll('img')];
-   Promise.all(imgs.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()))
-    .then(()=>window.print())
-    .catch(e=>{document.body.classList.remove('menux-print-qr');status.textContent=e.message});
-  }catch(e){document.body.classList.remove('menux-print-qr');status.textContent=e.message}
- });
+   await Promise.all(imgs.filter(img=>!img.closest('.menux-qr-brand')).map(imageReady));
+   if(id!==restaurant?.id)throw Error('A loja mudou. Gere as placas novamente.');
+   window.print();
+
+
+  }catch(e){document.body.classList.remove('menux-print-qr');preview.replaceChildren();status.textContent=e.message}
+  finally{qrBusy=generateBtn.disabled=printBtn.disabled=false}
+ }
+ generateBtn.addEventListener('click',()=>refreshQr());
+ printBtn.addEventListener('click',()=>refreshQr(true));
+
  window.addEventListener('afterprint',()=>document.body.classList.remove('menux-print-qr'));
- document.querySelector('[data-page="tableqr"]').addEventListener('click',()=>{if(restaurant?.slug&&!rendered.length){try{build()}catch(e){status.textContent=e.message}}});
+ document.querySelector('[data-page="tableqr"]').addEventListener('click',()=>refreshQr());
 })();
 </script>
 <style id="menux-orders-first-row-focus">
