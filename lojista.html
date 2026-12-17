@@ -2149,7 +2149,7 @@ main.innerHTML='<div class="menux-orders-header"><b>Pedidos de hoje <span class=
  const preview=firstItem?'<div class="menux-preview-product"><div class="menux-item-primary">'+escapeHtml(firstItem.quantity)+'× '+escapeHtml(firstItem.product_name)+'</div>'+(firstItem.item_notes?'<div class="menux-product-observation">Obs.: '+escapeHtml(firstItem.item_notes)+'</div>':'')+(visibleOptions.length?'<div class="menux-preview-options"><span class="menux-options-caption">Complementos e adicionais</span>'+visibleOptions.map(x=>'<div class="menux-option-line">+ '+escapeHtml(x.name)+(Number(x.price)>0?' · '+moneyIncoming(x.price):'')+'</div>').join('')+'</div>':'')+'</div>':'<div class="menux-preview-product">Nenhum produto carregado.</div>';
  const moreNotice=hasMore?'<div class="menux-more-notice" role="note"><strong>+ Mais itens neste pedido</strong><span>Confira todos os produtos e complementos em <b>Detalhes</b>.</span></div>':'';
  const paymentNames={pix:'PIX',cash:'Dinheiro',credit_card:'Cartão de crédito',debit_card:'Cartão de débito'};
- const paymentLabel=paymentNames[o.payment_method]||'Não informado';
+ const paymentLabel=paymentNames[o.payment_method]||(o.fulfillment==='table'?'Pagamento no local':'Não informado');
  const changeValue=o.change_for==null||o.change_for===''?null:Number(o.change_for);
  const needsChange=o.payment_method==='cash'&&changeValue!=null&&Number.isFinite(changeValue);
  const changeAmount=needsChange?Math.max(0,changeValue-Number(o.total||0)):0;
@@ -2226,10 +2226,10 @@ document.addEventListener('click',event=>{
  }).join('');
  document.getElementById('menuxOrderDialogContent').innerHTML=
   '<div class="menux-detail-section"><div class="menux-detail-text"><strong>Pedido '+escapeHtml(menuxOrderNumber(order))+'</strong><div>Status: '+escapeHtml(statusNames[order.status]||order.status)+'</div><div>Data: '+escapeHtml(new Date(order.created_at).toLocaleString('pt-BR'))+'</div></div></div>'+
-  '<section class="menux-detail-section"><h3>Cliente</h3><div class="menux-detail-text">'+escapeHtml(order.customer_name)+'<div>Telefone: '+escapeHtml(order.customer_phone)+'</div><div>Modalidade: '+(isDelivery?'Entrega':order.fulfillment==='table'?'Mesa '+escapeHtml(order.table_number||''):'Retirada')+'</div></div></section>'+
+  '<section class="menux-detail-section"><h3>Cliente</h3><div class="menux-detail-text">'+escapeHtml(order.customer_name)+'<div>Telefone: '+escapeHtml(order.customer_phone||'—')+'</div><div>Modalidade: '+(isDelivery?'Entrega':order.fulfillment==='table'?'Mesa '+escapeHtml(order.table_number||''):'Retirada')+'</div></div></section>'+
   (isDelivery?'<section class="menux-detail-section"><h3>Endereço de entrega</h3><div class="menux-detail-text">'+escapeHtml(address||'Endereço não informado')+'</div>'+(address?'<a class="menux-map-link" href="'+escapeHtml(mapUrl)+'" target="_blank" rel="noopener noreferrer">📍 Abrir no Google Maps ↗</a>':'')+'</section>':'')+
   '<section class="menux-detail-section"><h3>Pagamento e entrega</h3><div class="menux-detail-text">'+
- '<div>Forma de pagamento: '+escapeHtml(({pix:'Pix',cash:'Dinheiro',credit_card:'Cartão de crédito',debit_card:'Cartão de débito'})[order.payment_method]||'Não informado')+'</div>'+(Number(order.payment_fee)>0?'<div>Acréscimo: '+moneyIncoming(order.payment_fee)+'</div>':'')+
+ '<div>Forma de pagamento: '+escapeHtml(({pix:'Pix',cash:'Dinheiro',credit_card:'Cartão de crédito',debit_card:'Cartão de débito'})[order.payment_method]||(order.fulfillment==='table'?'Pagamento no local':'Não informado'))+'</div>'+(Number(order.payment_fee)>0?'<div>Acréscimo: '+moneyIncoming(order.payment_fee)+'</div>':'')+
  (order.change_for!=null?'<div>Troco para: '+moneyIncoming(order.change_for)+'</div>':'')+
  (isDelivery?'<div>Região: '+escapeHtml(order.delivery_area_name||'Não informada')+'</div><div>Taxa de entrega: '+moneyIncoming(order.delivery_fee||0)+'</div>':'<div>'+ (order.fulfillment==='table'?'Mesa: sem taxa de entrega':'Retirada: sem taxa de entrega') +'</div>')+
  '<div>Produtos: '+moneyIncoming(order.subtotal)+'</div></div></section>'+ 
@@ -2251,7 +2251,7 @@ function printOnlineOrder(order){
  const width=printWidthSelect?.value==='A4'?'A4':(printWidthSelect?.value==='58'?58:80);
  const isDelivery=order.fulfillment==='delivery';
  const kind=isDelivery?'ENTREGA':order.fulfillment==='table'?'MESA '+String(order.table_number||''):'RETIRADA';
- const pay=({pix:'PIX',cash:'Dinheiro',credit_card:'Cartão de crédito',debit_card:'Cartão de débito'})[order.payment_method]||'Não informado';
+ const pay=({pix:'PIX',cash:'Dinheiro',credit_card:'Cartão de crédito',debit_card:'Cartão de débito'})[order.payment_method]||(order.fulfillment==='table'?'Pagamento no local':'Não informado');
  const safe=escapeHtml;
  const rows=details.map(i=>{
   const opts=Array.isArray(i.options)?i.options:[];
