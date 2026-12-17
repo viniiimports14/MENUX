@@ -891,25 +891,50 @@ body>.mxSaveFeedback{position:fixed;bottom:78px;left:50%;transform:translateX(-5
  <button type="submit" class="btn primary">Salvar horários</button>
  </form></div></section>
 <section class="page" id="printing"><h2>Impressão de pedidos</h2><div class="grid two"><div class="card"><h2>Formato da comanda</h2><p class="muted">Escolha o papel da impressora. A configuração fica salva neste navegador.</p><label for="menuxPrintWidth">Tamanho do papel</label><select class="field" id="menuxPrintWidth"><option value="58" selected>58 mm — térmica compacta</option><option value="80">80 mm — térmica maior</option><option value="A4">A4 — impressora comum (210 × 297 mm)</option></select><p class="muted small">Na Central de Pedidos, clique em <b>Imprimir</b> ou <b>Ver detalhes → Imprimir comanda</b>.</p><button class="btn primary" data-go="orders">Ir para pedidos</button></div><div class="card"><h2>Como imprimir</h2><p class="muted">A MENUX abre a impressão do navegador. Escolha sua impressora e configure o papel de 58 mm, 80 mm ou A4 conforme a impressora.</p><p class="muted small">A impressão automática no Windows requer o MENUX Print instalado. Para reimprimir manualmente, use o mesmo botão.</p></div></div>
-<div class="card" style="margin-top:18px" id="mxPrintAndroid">
-<div class="row between" style="gap:12px;flex-wrap:wrap">
-<div><div style="color:var(--gold2);font-weight:700;font-size:12px;letter-spacing:.12em">ANDROID · VERSÃO DE TESTE</div>
-<h2 style="margin:6px 0">Impressão por Bluetooth</h2></div>
-<a class="btn primary" style="text-decoration:none" href="./MENUX-Print-Android-beta.apk" download="MENUX-Print-Android-beta.apk">Baixar MENUX Print para Android</a></div>
-<p class="muted">Android 8 ou superior · Bluetooth clássico · Térmica ESC/POS gráfica. Perfil inicial para TOMATE MTI-773 de 58 mm. Compatibilidade em teste.</p>
-<ol style="padding-left:20px;line-height:1.6"><li>Pareie a impressora nas configurações do Android e instale o APK no celular.</li>
-<li>Entre com a conta da loja. Toque em <b>Carregar impressoras pareadas</b> e permita o acesso a dispositivos próximos e notificações.</li>
-<li>Escolha a impressora e o papel no aplicativo. Toque em <b>Imprimir teste</b> e confira acentos, margens e valores antes de ativar.</li></ol>
-<p style="color:var(--gold2);font-weight:700">Use a impressão automática em um único aparelho por loja para evitar duplicatas.</p>
-<p class="muted small">O aplicativo consulta os novos pedidos a cada 15 segundos, sem depender do notebook. Se o serviço parar, confira o histórico no painel e reimprima o que faltar. A chave do Windows não é necessária no Android.</p>
+<style>
+#mxPrintHub{margin-top:18px;container-type:inline-size}
+#mxPrintHub .mxPlatforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#mxPrintHub .mxPlatform{display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+#mxPrintHub .mxPlatform h3,#mxPrintHub .mxSupport h3{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0;font-size:18px}
+#mxPrintHub svg{width:22px;height:22px;flex:none;color:var(--gold2)}
+#mxPrintHub .mxTag{font-size:12px;letter-spacing:.04em;color:var(--gold2);border:1px solid var(--line);border-radius:20px;padding:3px 9px}
+:root[data-menux-theme="light"] #mxPrintHub :is(svg,.mxTag){color:#79520c}
+#mxPrintHub p{margin:8px 0 14px;line-height:1.5}
+#mxPrintHub .mxPlatform p{flex:1}
+#mxPrintHub .btn{display:flex;align-items:center;justify-content:center;text-align:center;gap:8px;text-decoration:none;white-space:normal;max-width:100%;box-sizing:border-box}
+#mxPrintHub .btn svg{width:18px;height:18px;color:inherit}
+#mxPrintHub .mxSupport{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+#mxPrintHub .mxSupport p{margin:4px 0 0}
+#mxPrintHub .mxSupport a{flex:none}
+#mxPrintHub details{margin-top:16px}
+#mxPrintHub summary{font-weight:600;cursor:pointer}
+#mxPrintHub ol{margin:10px 0 0;padding-left:20px;line-height:1.55}
+#mxPrintHub li+li{margin-top:6px}
+@container(max-width:640px){#mxPrintHub .mxPlatforms{grid-template-columns:1fr}#mxPrintHub .mxSupport{flex-direction:column;align-items:stretch}#mxPrintHub .mxPlatform{padding:14px}}
+</style>
+<div class="card" id="mxPrintHub">
+<h2>MENUX Print</h2>
+<p class="muted">Escolha o aparelho que vai imprimir os pedidos. Ative a impressão automática em <strong>um único aparelho por loja</strong> para evitar duplicatas.</p>
+<div class="mxPlatforms">
+<div class="mxPlatform">
+<h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M2 4l9-1v8H2zm11-1.3L22 1v10h-9zM2 13h9v8l-9-1zm11 0h9v10l-9-1.7z"/></svg>Windows <span class="mxTag">2.6 · ZIP</span></h3>
+<p class="muted small">Para computador ou notebook com impressora térmica de 58 ou 80 mm ou impressora A4. Use a chave gerada na instalação.</p>
+<a class="btn primary" href="./MENUX_Print_Windows_2.6.zip" download="MENUX_Print_Windows_2.6.zip"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Baixar para Windows</a>
+<details><summary>Como configurar no Windows</summary><ol class="small"><li>Extraia o ZIP e siga as instruções de instalação do pacote.</li><li>Cole a chave na configuração do Windows abaixo e conecte a impressora.</li><li>Teste a impressão antes de ativar. Mantenha o painel aberto e o MENUX Print em execução.</li></ol></details>
+</div>
+<div class="mxPlatform" id="mxPrintAndroid">
+<h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="1.5" width="14" height="21" rx="3"/><path d="M10 19h4"/></svg>Android <span class="mxTag">Beta · APK</span></h3>
+<p class="muted small">Para Android 8 ou superior com térmica Bluetooth clássica ESC/POS gráfica. Entre com a conta da loja, sem chave do Windows.</p>
+<a class="btn primary" href="./MENUX-Print-Android-beta.apk" download="MENUX-Print-Android-beta.apk"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Baixar para Android</a>
+<details><summary>Como configurar no Android</summary><ol class="small"><li>Pareie a impressora no Android e instale o APK. Compatibilidade em teste com a TOMATE MTI-773 de 58 mm.</li><li>Entre na conta, toque em <b>Carregar impressoras pareadas</b> e permita o acesso a dispositivos próximos e notificações.</li><li>Escolha a impressora e o papel. Toque em <b>Imprimir teste</b> e confira margens, valores e acentos.</li><li>O aplicativo consulta os pedidos a cada 15 segundos. Se o serviço parar, confira o histórico e reimprima o que faltar.</li></ol></details>
+</div>
+</div>
+<div class="mxSupport"><div><h3>Suporte remoto com AnyDesk</h3><p class="muted small">Opcional para Windows. Autorize o acesso somente durante um atendimento de confiança.</p></div>
+<a class="btn" href="https://anydesk.com/pt/downloads/windows?dv=win_exe" target="_blank" rel="noopener noreferrer">Baixar AnyDesk ↗</a></div>
 </div>
 <div class="card" style="margin-top:18px" id="menuxAutoPrintSettings">
-<h2>🖨️ Impressão automática — Windows</h2>
-<p class="muted">Para receber pedidos automaticamente, mantenha o painel aberto e o MENUX Print em execução no Windows. A4 utiliza o driver instalado; térmicas precisam ser compatíveis com ESC/POS.</p>
-<div class="menux-print-download" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:16px;margin:14px 0 18px;border:1px solid var(--line);border-radius:14px">
- <div style="flex:1 1 260px"><strong>MENUX Print 2.6 para Windows — início automático</strong><p class="muted small" style="margin:6px 0 0">Baixe o MENUX Print e siga as instruções de instalação incluídas no pacote. Para suporte remoto, baixe também o AnyDesk (opcional).</p></div>
- <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><a class="btn primary" href="./MENUX_Print_Windows_2.6.zip" download="MENUX_Print_Windows_2.6.zip" style="text-decoration:none">⬇ Baixar MENUX Print</a><a class="btn" href="https://anydesk.com/pt/downloads/windows?dv=win_exe" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Baixar AnyDesk para Windows ↗</a></div>
-</div>
+<h2>Configuração da impressão automática no Windows</h2>
+<p class="muted small">Para A4, use o driver instalado. Para térmicas, use uma impressora compatível com ESC/POS.</p>
 <div class="formgrid">
  <div class="formgroup"><label>Chave do Impressor MENUX (da instalação inicial)</label><input id="menuxAutoPrintToken" type="password" autocomplete="off" placeholder="Cole a chave gerada no Windows"><button type="button" class="btn" id="menuxPrintShowKey" style="margin-top:6px">Mostrar chave</button><p class="muted small">Use a chave do programa instalado neste computador. Não compartilhe essa chave.</p></div>
  <div class="formgroup"><label>Impressora instalada no Windows</label><select class="field" id="menuxAutoPrintPrinter" style="width:100%"><option value="">Conecte ao impressor para listar</option></select></div>
