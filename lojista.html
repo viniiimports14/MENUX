@@ -1561,15 +1561,7 @@ $('storefrontForm').addEventListener('submit',async e=>{
     else if(file)d[field]=await uploadMenuxImage(file,folder);
     // Sem mudança: preserve imagem existente (não enviar null).
   }
-
-
-
-
-
-
-
-
-
+  const {error}=await sb.from('storefront_settings').upsert({restaurant_id:restaurant.id,...d},{onConflict:'restaurant_id'});
   if(error)throw error;
   for(const kind of ['cover','logo']){
    if(menuxImageChanges[kind].previewUrl)URL.revokeObjectURL(menuxImageChanges[kind].previewUrl);
