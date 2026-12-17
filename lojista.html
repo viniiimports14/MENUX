@@ -891,6 +891,18 @@ body>.mxSaveFeedback{position:fixed;bottom:78px;left:50%;transform:translateX(-5
  <button type="submit" class="btn primary">Salvar horários</button>
  </form></div></section>
 <section class="page" id="printing"><h2>Impressão de pedidos</h2><div class="grid two"><div class="card"><h2>Formato da comanda</h2><p class="muted">Escolha o papel da impressora. A configuração fica salva neste navegador.</p><label for="menuxPrintWidth">Tamanho do papel</label><select class="field" id="menuxPrintWidth"><option value="58" selected>58 mm — térmica compacta</option><option value="80">80 mm — térmica maior</option><option value="A4">A4 — impressora comum (210 × 297 mm)</option></select><p class="muted small">Na Central de Pedidos, clique em <b>Imprimir</b> ou <b>Ver detalhes → Imprimir comanda</b>.</p><button class="btn primary" data-go="orders">Ir para pedidos</button></div><div class="card"><h2>Como imprimir</h2><p class="muted">A MENUX abre a impressão do navegador. Escolha sua impressora e configure o papel de 58 mm, 80 mm ou A4 conforme a impressora.</p><p class="muted small">A impressão automática no Windows requer o MENUX Print instalado. Para reimprimir manualmente, use o mesmo botão.</p></div></div>
+<div class="card" style="margin-top:18px" id="mxPrintAndroid">
+<div class="row between" style="gap:12px;flex-wrap:wrap">
+<div><div style="color:var(--gold2);font-weight:700;font-size:12px;letter-spacing:.12em">ANDROID · VERSÃO DE TESTE</div>
+<h2 style="margin:6px 0">Impressão por Bluetooth</h2></div>
+<a class="btn primary" style="text-decoration:none" href="./MENUX-Print-Android-beta.apk" download="MENUX-Print-Android-beta.apk">Baixar MENUX Print para Android</a></div>
+<p class="muted">Android 8 ou superior · Bluetooth clássico · Térmica ESC/POS gráfica. Perfil inicial para TOMATE MTI-773 de 58 mm. Compatibilidade em teste.</p>
+<ol style="padding-left:20px;line-height:1.6"><li>Pareie a impressora nas configurações do Android e instale o APK no celular.</li>
+<li>Entre com a conta da loja. Toque em <b>Carregar impressoras pareadas</b> e permita o acesso a dispositivos próximos e notificações.</li>
+<li>Escolha a impressora e o papel no aplicativo. Toque em <b>Imprimir teste</b> e confira acentos, margens e valores antes de ativar.</li></ol>
+<p style="color:var(--gold2);font-weight:700">Use a impressão automática em um único aparelho por loja para evitar duplicatas.</p>
+<p class="muted small">O aplicativo consulta os novos pedidos a cada 15 segundos, sem depender do notebook. Se o serviço parar, confira o histórico no painel e reimprima o que faltar. A chave do Windows não é necessária no Android.</p>
+</div>
 <div class="card" style="margin-top:18px" id="menuxAutoPrintSettings">
 <h2>🖨️ Impressão automática — Windows</h2>
 <p class="muted">Para receber pedidos automaticamente, mantenha o painel aberto e o MENUX Print em execução no Windows. A4 utiliza o driver instalado; térmicas precisam ser compatíveis com ESC/POS.</p>
