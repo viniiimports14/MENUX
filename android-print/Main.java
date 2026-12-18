@@ -53,7 +53,7 @@ public final class Main extends Activity {
     }
     void header(){
         form.removeAllViews();text("M E N U X    /    B E T A",14,gold).setTypeface(Typeface.DEFAULT_BOLD);
-        text("Impressão Bluetooth",26,white).setTypeface(Typeface.DEFAULT_BOLD);
+        text("MENUX Print",26,white).setTypeface(Typeface.DEFAULT_BOLD);
     }
     public void onCreate(Bundle state){
         super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -88,10 +88,21 @@ public final class Main extends Activity {
         support();
     }
     boolean permitted(){return Build.VERSION.SDK_INT<31||checkSelfPermission("android.permission.BLUETOOTH_CONNECT")==0;}
+    A4 a4;
+    protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        if(code==42&&result==RESULT_OK&&data!=null&&data.getData()!=null&&a4!=null)a4.save(data.getData());
+    }
     void panel(){
         header();
         ids=new ArrayList<>(Worker.api.stores.keySet());
         stores=list("Loja",new ArrayList<>(Worker.api.stores.values()),ids.indexOf(Worker.store));
+        text("A4 • Wi-Fi e PDF",18,white).setTypeface(Typeface.DEFAULT_BOLD);
+        button("Imprimir A4 ou gerar PDF",true,v->{
+            a4=new A4(this,ids.get(stores.getSelectedItemPosition()));a4.open();
+        });
+        text("Confirmação manual pelo Android ou pelo aplicativo da impressora. Não precisa de Bluetooth.",14,muted);
+        text("Térmica • Bluetooth",18,white).setTypeface(Typeface.DEFAULT_BOLD);
         text("Pareie a térmica nas configurações do Android. Use Bluetooth clássico e confira se a impressora está livre.",14,muted);
         pair=button("Abrir Bluetooth",false,v->startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
         scan=button("Carregar impressoras pareadas",false,v->{
