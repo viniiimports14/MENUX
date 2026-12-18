@@ -36,6 +36,21 @@ public final class Main extends Activity {
         s.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,options));
         if(index>=0)s.setSelection(index);return s;
     }
+    void support(){
+        Button help=button("Falar pelo WhatsApp",false,v->{
+            android.net.Uri chat=android.net.Uri.parse("https://wa.me/5522996228992")
+                .buildUpon().appendQueryParameter("text","Olá! Tenho uma dúvida sobre o MENUX Print para Android.").build();
+            try{
+                startActivity(new Intent(Intent.ACTION_VIEW,chat));
+            }catch(ActivityNotFoundException | SecurityException unavailable){
+                new AlertDialog.Builder(this).setTitle("Suporte MENUX Print")
+                    .setMessage("Abra o WhatsApp e fale com a MENUX pelo número (22) 99622-8992.")
+                    .setPositiveButton("Fechar",null).show();
+            }
+        });
+        help.setTextColor(0xff89e9b4);
+        help.setContentDescription("Falar com o suporte do MENUX Print pelo WhatsApp");
+    }
     void header(){
         form.removeAllViews();text("M E N U X    /    B E T A",14,gold).setTypeface(Typeface.DEFAULT_BOLD);
         text("Impressão Bluetooth",26,white).setTypeface(Typeface.DEFAULT_BOLD);
@@ -70,6 +85,7 @@ public final class Main extends Activity {
             }).start();
         });
         message=text("",15,gold);
+        support();
     }
     boolean permitted(){return Build.VERSION.SDK_INT<31||checkSelfPermission("android.permission.BLUETOOTH_CONNECT")==0;}
     void panel(){
@@ -112,6 +128,7 @@ public final class Main extends Activity {
                 }).show();
         });
         text("Consulta a cada 15 segundos. Se o Android interromper o serviço ou faltar conexão, confira os pedidos no painel antes de reimprimir. O envio não confirma a saída do papel.",14,muted);
+        support();
         logout=button("Sair da conta",false,v->{Worker.api=null;Worker.tested="";Worker.address="";Worker.store="";Worker.status="Escolha a impressora.";login();});
         update();
     }
