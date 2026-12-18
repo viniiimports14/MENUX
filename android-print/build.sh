@@ -11,3 +11,7 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -classpath "$A
 "$TOOLS/zipalign" -f 4 out/base.apk out/aligned.apk
 "$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass env:PASS --out out/MENUX-Print-Android-beta.apk out/aligned.apk
 "$TOOLS/apksigner" verify --verbose out/MENUX-Print-Android-beta.apk
+version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)
+code=$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml)
+hash=$(sha256sum out/MENUX-Print-Android-beta.apk | cut -d' ' -f1)
+printf '{"version":"%s","code":%s,"sha256":"%s"}\n' "$version" "$code" "$hash" >out/menux-print-android.json

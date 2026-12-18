@@ -20,6 +20,7 @@ public final class PdfShare extends ContentProvider {
     public boolean onCreate(){return true;}
     private File file(Uri u){
         String s=u.getLastPathSegment();
+        if(AUTH.equals(u.getAuthority())&&"/upgrade.apk".equals(u.getPath()))return new File(getContext().getCacheDir(),"upgrade.apk");
         if(!AUTH.equals(u.getAuthority())||s==null||!s.matches("[0-9a-f-]{36}[.]pdf"))throw new SecurityException();
         return new File(new File(getContext().getCacheDir(),"receipts"),s);
     }
@@ -34,13 +35,13 @@ public final class PdfShare extends ContentProvider {
         MatrixCursor cur=new MatrixCursor(cols);
         MatrixCursor.RowBuilder row=cur.newRow();
         for(String col:cols){
-            if(OpenableColumns.DISPLAY_NAME.equals(col))row.add("Comanda-MENUX.pdf");
+            if(OpenableColumns.DISPLAY_NAME.equals(col))row.add(f.getName().equals("upgrade.apk")?"MENUX-Print.apk":"Comanda-MENUX.pdf");
             else if(OpenableColumns.SIZE.equals(col))row.add(f.length());
             else row.add(null);
         }
         return cur;
     }
-    public String getType(Uri u){return "application/pdf";}
+    public String getType(Uri u){return file(u).getName().equals("upgrade.apk")?"application/vnd.android.package-archive":"application/pdf";}
     public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
     public int delete(Uri u,String a,String[] b){throw new UnsupportedOperationException();}
     public int update(Uri u,ContentValues v,String a,String[] b){throw new UnsupportedOperationException();}

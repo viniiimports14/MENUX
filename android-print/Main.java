@@ -11,6 +11,7 @@ import android.widget.*;
 import java.util.*;
 
 public final class Main extends Activity {
+    final Updates updates=new Updates(this);
     LinearLayout form;
     TextView message;
     Button print,start,logout,scan,pair;
@@ -37,6 +38,7 @@ public final class Main extends Activity {
         if(index>=0)s.setSelection(index);return s;
     }
     void support(){
+        updates.footer();
         Button help=button("Falar pelo WhatsApp",false,v->{
             android.net.Uri chat=android.net.Uri.parse("https://wa.me/5522996228992")
                 .buildUpon().appendQueryParameter("text","Olá! Tenho uma dúvida sobre o MENUX Print para Android.").build();
@@ -54,6 +56,7 @@ public final class Main extends Activity {
     void header(){
         form.removeAllViews();text("M E N U X    /    B E T A",14,gold).setTypeface(Typeface.DEFAULT_BOLD);
         text("MENUX Print",26,white).setTypeface(Typeface.DEFAULT_BOLD);
+        updates.header();
     }
     public void onCreate(Bundle state){
         super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -157,6 +160,6 @@ public final class Main extends Activity {
     }
     public void onRequestPermissionsResult(int n,String[] p,int[] r){super.onRequestPermissionsResult(n,p,r);if(Worker.api!=null)panel();}
     final Runnable timer=new Runnable(){public void run(){update();ui.postDelayed(this,750);}};
-    protected void onResume(){super.onResume();ui.post(timer);}
+    protected void onResume(){super.onResume();ui.post(timer);updates.resume();}
     protected void onPause(){ui.removeCallbacks(timer);super.onPause();}
 }
