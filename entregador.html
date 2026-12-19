@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
+<title>MENUX • Entregador</title><link rel="manifest" href="entregador.webmanifest"><link rel="apple-touch-icon" href="menux-icon-180.png">
+<meta name="theme-color" content="#111112">
+<style>
+*{box-sizing:border-box}body{--bg:#0f0f10;--panel:#1b1a19;--line:#393633;--fg:#faf7ef;--sub:#bfbab1;--gold:#f2ca77;--ok:#72da9a;background:var(--bg);color:var(--fg);color-scheme:dark;margin:0;font:16px/1.45 system-ui,sans-serif}
+body.light{--bg:#f6f4f0;--panel:#fff;--line:#dfd9cf;--fg:#201e1a;--sub:#635f58;--gold:#86580c;--ok:#126333;color-scheme:light}
+main{max-width:740px;margin:auto;padding:22px 16px 64px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid var(--line)}header b,.tag{letter-spacing:3px;color:var(--gold);font-weight:850}header b{font-size:22px}small,.muted{color:var(--sub);font-size:14px}.tag{font-size:11px}
+section,article,dialog{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;color:inherit;overflow-wrap:anywhere}
+#login,.stats{background:linear-gradient(120deg,transparent,#d99a251b),var(--panel);border-color:#a37c3c88}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:25px;letter-spacing:-1px}h2{font-size:20px;margin-top:22px}h3{font-size:18px}
+input,button,select,a{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:11px 12px;color:var(--fg);font:inherit;font-size:15px;min-height:45px;min-width:0}
+button,a{font-weight:650;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button:disabled{opacity:.55;cursor:wait}label{display:block;margin:12px 0}input,select,.full{display:block;width:100%;margin-top:5px}
+.primary,[aria-pressed=true]{background:linear-gradient(110deg,#f5d489,#d29f44);color:#291a03;border-color:#c99637;font-weight:750}
+nav,.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.maps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.maps a{padding:9px 3px;font-size:14px}
+.stats strong{display:block;font-size:26px;color:var(--gold);letter-spacing:-1px}
+#status{margin:12px 0;font-size:14px;color:var(--ok)}#status.bad,#error,#problem{color:var(--gold)}
+#alert{position:sticky;top:8px;z-index:1;padding:12px;background:#f3cb79;color:#271a00;border-radius:12px;font-weight:750;box-shadow:0 4px 22px #0003}
+dialog{margin:auto;width:min(92%,430px);color:var(--fg)}dialog::backdrop{background:#0009}
+[hidden]{display:none!important}.price{padding:12px 0;margin:12px 0;border-block:1px solid var(--line)}.ok{color:var(--ok)}.amount{font-size:22px;color:var(--gold)}#history article{padding:12px}
+@media(max-width:400px){main{padding:14px 10px}section,article{padding:14px}button,a{font-size:14px;padding:10px 8px}.stats strong{font-size:21px}}
+</style></head><body><main>
+<header><div><b>MENUX</b><div class="tag">ENTREGADOR</div></div><div class="row"><button id="theme">Modo claro</button><button id="exit" hidden>Sair</button></div></header>
+<div id="alert" role="alert" hidden></div><div id="status" role="status"></div>
+<section id="login" hidden><h1 id="title">Acessar entregas</h1><p id="intro" class="muted">Use sua conta de entregador. No primeiro acesso, abra o convite enviado pela loja.</p>
+<form id="auth"><label>E-mail<input id="email" autocomplete="email" type="email" required></label>
+<label>Senha<input id="pass" autocomplete="current-password" type="password" required></label>
+<label id="repeat" hidden>Confirme a senha<input id="again" autocomplete="new-password" type="password"></label>
+<button id="enter" class="primary full">Entrar</button></form>
+<button id="switch" class="full" hidden>Já tenho conta</button></section>
+<section id="claim" hidden><h1>Aceitar convite</h1><p id="who"></p><button id="join" class="primary full">Vincular minha conta</button><button id="skip" class="full">Cancelar convite</button></section>
+<div id="board" hidden>
+<div class="row"><div><h1 id="hello"></h1><p id="shops" class="muted"></p></div><button id="sync">Atualizar</button></div>
+<button class="full" id="notify">Ativar avisos de entrega</button><p class="muted" style="margin-top:8px">Mantenha o painel aberto para receber avisos. Adicione esta página à tela inicial pelo menu do navegador.</p>
+<section class="stats row"><div><small>Taxas de hoje</small><strong id="fees"></strong></div><div><small>Concluídas hoje</small><strong id="count"></strong></div></section>
+<nav><button id="active" aria-pressed="true">Em andamento</button><button id="past" aria-pressed="false">Histórico</button></nav>
+<div id="jobs"></div>
+<div id="archive" hidden><label>Período<select id="period"><option value="1">Hoje</option><option value="7">Últimos 7 dias</option><option value="15">Últimos 15 dias</option><option value="30">Últimos 30 dias</option><option value="custom">Personalizar</option></select></label>
+<div class="grid" id="range" hidden><label>De<input type="date" id="from"></label><label>Até<input type="date" id="to"></label></div>
+<p id="summary"></p><p class="muted">Por data do pedido. As taxas descontam cupons de frete e não representam necessariamente o seu repasse.</p><div id="history"></div></div></div>
+<dialog id="finish"><h2>Confirmar entrega?</h2><p id="question"></p><p class="muted">Isso conclui o pedido na loja. Se o valor ou a forma de pagamento mudou, fale com a loja antes de confirmar.</p><p role="alert" id="problem"></p><button id="done" class="primary full">Confirmar entrega</button><button id="back" class="full">Voltar</button></dialog>
+</main><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),txt=(id,s)=>el(id).textContent=s,hide=(id,b)=>el(id).hidden=b;
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=x=>Number(x).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),num=o=>'#'+String(o.daily_number).padStart(3,'0');
+const states={pending:'Recebido',accepted:'Aceito',preparing:'Em preparo',ready:'Pronto',out_for_delivery:'Saiu para entrega'};
+const methods={cash:'Dinheiro',pix:'Pix',credit_card:'Crédito',debit_card:'Débito'};
+function today(){const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'});return parts.format(new Date())}
+function bounds(){
+ const end=today(),v=el('period').value;
+ if(v==='custom')return [el('from').value,el('to').value];
+ const d=new Date(end+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-Number(v)+1);return [d.toISOString().slice(0,10),end];
+}
+const sum=rows=>fmt(rows.reduce((n,o)=>n+Math.round(Number(o.fee)*100),0)/100);
+function status(s,bad=false){txt('status',s);el('status').classList.toggle('bad',bad)}
+function theme(light){document.body.classList.toggle('light',light);txt('theme',light?'Modo escuro':'Modo claro');localStorage.mxDriverLight=light?'1':'0'}
+theme(localStorage.mxDriverLight==='1');
+el('theme').onclick=()=>theme(!document.body.classList.contains('light'));
+let token=new URLSearchParams(location.hash.slice(1)).get('convite');
+if(token){history.replaceState(null,'',location.pathname);if(/^[a-f0-9]{64}$/.test(token))sessionStorage.mxInvite=token}
+token=sessionStorage.mxInvite||'';
+const sb=supabase.createClient(MENUX_CONFIG.supabaseUrl,MENUX_CONFIG.supabaseAnonKey,{auth:{storageKey:'menux_driver_auth',detectSessionInUrl:false}});
+let user,signup=!!token,jobs=[],seen=null,channel,seq=0,current,toast,beep,refreshTimer,historyKey='',lastDay='',alarm=null;
+const rpc=async(name,args)=>{const {data,error}=await sb.rpc('mx_driver_'+name,args);if(error)throw error;return data};
+function login(){
+ hide('login',false);hide('repeat',!signup);hide('switch',!token);
+ txt('title',signup?'Crie seu acesso':'Acessar entregas');txt('enter',signup?'Criar conta':'Entrar');
+ txt('switch',signup?'Já tenho conta':'Criar conta de entregador');
+ el('pass').autocomplete=signup?'new-password':'current-password';
+ if(token)txt('intro',signup?'Use seu próprio e-mail e uma senha de pelo menos 8 caracteres.':'Entre para aceitar o convite da loja.');
+}
+el('switch').onclick=()=>{signup=!signup;login()};
+el('auth').onsubmit=async e=>{
+ e.preventDefault();const email=el('email').value.trim(),password=el('pass').value;
+ if(signup&&(password.length<8||password!==el('again').value)){status('Use pelo menos 8 caracteres e confirme a mesma senha.',true);return}
+ el('enter').disabled=true;
+ try{
+ const {data,error}=await (signup?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password}));
+ if(error)throw error;
+ if(!data.session){signup=false;login();status('Confirme seu e-mail e entre para continuar.');return}
+ el('auth').reset();await start(data.session.user);
+ }catch(err){status(signup?'Não foi possível cadastrar. Se já tem conta, toque em Já tenho conta.':'Confira o e-mail, a senha e a conexão.',true)}
+ finally{el('enter').disabled=false}
+};
+el('exit').onclick=async()=>{sessionStorage.removeItem('mxInvite');await sb.auth.signOut({scope:'local'});localStorage.removeItem('menux_driver_auth');location.replace(location.pathname)};
+el('skip').onclick=()=>{sessionStorage.removeItem('mxInvite');location.replace(location.pathname)};
+el('join').onclick=async()=>{el('join').disabled=true;try{await rpc('join',{p_token:token});sessionStorage.removeItem('mxInvite');token='';await start(user)}catch(e){status(e.message,true)}finally{el('join').disabled=false}};
+function alertJob(){
+ hide('alert',false);txt('alert','Nova entrega vinculada a você.');clearTimeout(toast);toast=setTimeout(()=>hide('alert',true),6500);
+ if(localStorage.mxDriverAlerts!=='1')return;
+ try{navigator.vibrate?.([160,70,160]);if(beep){const osc=beep.createOscillator(),gain=beep.createGain();gain.gain.value=.12;osc.frequency.value=810;osc.connect(gain);gain.connect(beep.destination);osc.start();osc.stop(beep.currentTime+.4)}}catch{}
+ if('Notification'in window&&Notification.permission==='granted'){
+ const options={body:'Abra o painel para ver a nova entrega.',tag:'menux-entrega',icon:'./menux-icon-180.png'};
+ if(alarm)alarm.showNotification('MENUX Entregador',options).catch(()=>{});else try{new Notification('MENUX Entregador',options)}catch{}
+ }}
+function notifications(){txt('notify',localStorage.mxDriverAlerts==='1'?'Desativar avisos':'Ativar avisos de entrega')}
+el('notify').onclick=async()=>{
+ if(localStorage.mxDriverAlerts==='1'){localStorage.mxDriverAlerts='0';notifications();return}
+ localStorage.mxDriverAlerts='1';notifications();
+ try{beep=new (window.AudioContext||window.webkitAudioContext)();await beep.resume()}catch{}
+ try{if('Notification'in window)await Notification.requestPermission()}catch{}
+ status('Avisos ativados no painel. Alertas do sistema dependem da permissão do navegador.');
+};
+function card(o){
+ const number=String(o.customer_phone||'').replace(/\D/g,''),phone=number.length===11||number.length===10?'55'+number:number;
+ const query=encodeURIComponent([String(o.delivery_address||'').split(/\s*[—–]\s*(?:Complemento|Referência|Referencia)\s*:/i)[0],o.delivery_area_name,o.city,o.uf,'Brasil'].filter(Boolean).join(', '));
+ const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+label+'</a>';
+ const due=o.paid_at?0:Number(o.total),change=o.payment_method==='cash'&&!o.paid_at&&Number(o.change_for)>due;
+ return '<article><div class="row"><strong>'+esc(o.store)+' · '+esc(num(o))+'</strong><small class="ok">'+esc(states[o.status])+'</small></div><h2>'+esc(o.customer_name)+'</h2><p>'+esc(o.delivery_address)+'</p><p class="muted">'+esc([o.delivery_area_name,o.city,o.uf].filter(Boolean).join(' · '))+'</p>'+
+ '<div class="maps">'+link('https://www.google.com/maps/search/?api=1&query='+query,'Google Maps')+link('https://waze.com/ul?q='+query+'&navigate=yes','Waze')+link('https://maps.apple.com/?q='+query,'Mapas Apple')+'</div>'+
+ (phone?'<div class="grid">'+link('https://wa.me/'+phone,'WhatsApp')+link('tel:+'+phone,'Ligar')+'</div>':'')+
+ '<div class="price"><div class="row"><b>'+(o.paid_at?'Já pago':'A receber')+'</b><b class="amount">'+fmt(due)+'</b></div><div class="row"><span>'+esc(methods[o.payment_method]||'Verifique com a loja')+'</span><span>Total '+fmt(o.total)+'</span></div>'+
+ (change?'<div>Troco para '+fmt(o.change_for)+' · Devolver <b>'+fmt(o.change_for-due)+'</b></div>':'')+'<small>Taxa de entrega '+fmt(o.fee)+'</small></div>'+
+ (o.status==='out_for_delivery'?'<button class="primary full" data-finish="'+esc(o.id)+'">Confirmar entrega</button>':'<small>Aguardando a loja marcar “Saiu para entrega”.</small>')+'</article>';
+}
+function queue(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(true),150)}
+async function refresh(force=false){
+ if(!user||token)return;
+ const request=++seq,t=today(),[from,to]=bounds(),key=from+'|'+to;
+ const valid=from&&to&&from<=to;
+ const hist=force||key!==historyKey||lastDay!==t;
+ try{
+ const data=await rpc('board',{p_from:valid?from:t,p_to:valid?to:t,p_history:hist});
+ if(request!==seq)return;
+ const changed=JSON.stringify(data.jobs)!==JSON.stringify(jobs);
+ jobs=data.jobs;
+ if(seen&&jobs.some(o=>!seen.has(o.id)))alertJob();
+ seen=new Set(jobs.map(o=>o.id));
+ if(current&&!seen.has(current.id)&&!el('done').disabled)el('finish').close();
+ txt('hello',data.drivers.length?'Olá, '+data.drivers[0].name:'Aguardando convite');
+ txt('shops',data.drivers.map(d=>d.store).join(' • ')||'Peça ao lojista um link de acesso.');
+ el('jobs').innerHTML=jobs.map(card).join('')||'<section>Nenhuma entrega em andamento.</section>';
+ txt('active','Em andamento ('+jobs.length+')');
+ if(hist){
+  historyKey=key;lastDay=t;
+  const rows=data.history;
+  const daily=valid&&from<=t&&to>=t?rows.filter(o=>o.order_day===t):(valid?(await rpc('board',{p_from:t,p_to:t,p_history:true})).history:rows);
+  if(request!==seq)return;
+  txt('fees',sum(daily));txt('count',daily.length);
+  txt('summary',valid?rows.length+(rows.length===1?' entrega · ':' entregas · ')+sum(rows)+' em taxas':'Confira as datas selecionadas.');
+  el('history').innerHTML=valid?rows.map(o=>'<article class="row"><div><strong>'+esc(num(o))+' · '+esc(o.store)+'</strong><br><small>'+esc(o.order_day.split('-').reverse().join('/'))+'</small></div><b>'+fmt(o.fee)+'</b></article>').join(''):'';
+ }else if(changed)queue();
+ status('Atualizado às '+new Date().toLocaleTimeString('pt-BR'));
+ }catch(e){
+ if(request!==seq)return;
+ el('jobs').replaceChildren();el('history').replaceChildren();txt('fees','—');txt('count','—');txt('summary','');historyKey='';
+ status('Sem atualização. Confira a conexão ou entre novamente.',true);
+ }}
+async function start(u){
+ user=u;hide('login',true);hide('exit',false);hide('claim',!token);status('');
+ if(token){txt('who','Vincular o convite ao e-mail '+user.email+'? Se a conta não for sua, saia e abra o link novamente.');return}
+ hide('board',false);notifications();
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('./entregador-sw.js',{scope:'./entregador.html'}).then(reg=>alarm=reg).catch(()=>{});
+ await refresh(true);
+ channel=sb.channel('driver-board-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'menux_delivery_signal'},queue).subscribe(s=>{if(s==='SUBSCRIBED')queue()});
+}
+el('jobs').onclick=e=>{
+ const id=e.target.closest('[data-finish]')?.dataset.finish;if(!id)return;
+ current=jobs.find(o=>o.id===id);if(!current)return;
+ txt('question',current.store+' · '+num(current)+' · '+current.customer_name+' — '+(current.paid_at?'Já pago. Não cobre novamente.':'Confirme que recebeu '+fmt(current.total)+' em '+(methods[current.payment_method]||'forma acordada')+'.'));
+ txt('problem','');el('finish').showModal();
+};
+el('back').onclick=()=>el('finish').close();
+el('done').onclick=async()=>{
+ if(!current||el('done').disabled)return;el('done').disabled=el('back').disabled=true;
+ try{
+ await rpc('complete',{p_order:current.id,p_total:current.total,p_method:current.payment_method,p_paid:!!current.paid_at});
+ el('finish').close();current=null;await refresh(true);txt('alert','Entrega confirmada e enviada à loja.');hide('alert',false);clearTimeout(toast);toast=setTimeout(()=>hide('alert',true),4500);
+ }catch(e){txt('problem',e.message||'Confira a entrega antes de tentar novamente.');queue()}
+ finally{el('done').disabled=el('back').disabled=false}
+};
+el('finish').oncancel=e=>{if(el('done').disabled)e.preventDefault()};
+el('sync').onclick=()=>refresh(true);
+function tab(past){el('active').setAttribute('aria-pressed',String(!past));el('past').setAttribute('aria-pressed',String(past));hide('jobs',past);hide('archive',!past);if(past)refresh(true)}
+el('active').onclick=()=>tab(false);el('past').onclick=()=>tab(true);
+el('from').value=el('to').value=today();
+for(const id of ['period','from','to'])el(id).onchange=()=>{hide('range',el('period').value!=='custom');refresh(true)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true)});
+setInterval(()=>{if(!document.hidden)refresh(false)},15000);
+window.addEventListener('online',queue);
+sb.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&user){user=null;location.replace(location.pathname)}});
+sb.auth.getSession().then(({data})=>data.session?start(data.session.user):login()).catch(()=>status('Falha ao iniciar. Atualize a página.',true));
+</script></body></html>
