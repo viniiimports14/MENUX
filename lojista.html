@@ -2097,7 +2097,7 @@ menuxBellAudio.volume=0.95;
 const menuxSoundButton=document.getElementById('menux-sound-toggle');
 const menuxAlertCount=document.getElementById('menux-alert-count');
 const menuxDefaultTitle=document.title;
-let menuxAudioBlocked=false;
+let menuxAudioBlocked=true;
 function menuxAudioTimeout(p){
  let t;
  return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(Error('Áudio suspenso')),2500)})]).finally(()=>clearTimeout(t));
@@ -2115,7 +2115,7 @@ const menuxAcknowledging=new Set();
 const menuxAcknowledged=new Set();
 function menuxShouldRing(){return menuxSoundEnabled&&!!menuxKnownPending&&[...menuxKnownPending].some(id=>!menuxAcknowledging.has(id)&&!menuxAcknowledged.has(id))}
 function menuxStopAlert(){menuxAlertGeneration++;menuxBellAudio.pause();menuxBellAudio.loop=false;menuxBellAudio.currentTime=0;const source=menuxAudioSource;menuxAudioSource=null;if(source){try{source.stop()}catch{}}}
-function menuxSyncAlert(){if(!menuxShouldRing()){menuxStopAlert();return}if(menuxAudioSource&&menuxAudioContext?.state==='running')return;if(!menuxBellAudio.paused&&menuxBellAudio.loop)return;void playMenuxAlert()}
+function menuxSyncAlert(){if(!menuxShouldRing()){menuxStopAlert();return}if(menuxAudioSource?.loop&&menuxAudioContext?.state==='running')return;if(!menuxBellAudio.paused&&menuxBellAudio.loop&&!menuxAudioBlocked)return;void playMenuxAlert()}
 const menuxAlertMaxRecentMs=120000;
 function menuxNotice(text){
  message.textContent=text;
@@ -2132,6 +2132,7 @@ function menuxRestoreSoundPreference(){
  menuxUpdateSoundButton();
 }
 function menuxUpdateSoundButton(){
+ if(!menuxAudioBlocked&&message?.textContent?.endsWith('Clique em Liberar som.'))message.textContent=menuxShouldRing()?'🔔 Novo pedido aguardando aceite.':'';
  if(menuxAudioBlocked&&menuxSoundEnabled){
   menuxSoundButton.textContent='🔔 Liberar som';
   menuxSoundButton.title='Clique para liberar o som no navegador';
@@ -2145,7 +2146,16 @@ async function menuxPrepareWebAudio(){
  const AudioCtx=window.AudioContext||window.webkitAudioContext;
  if(!AudioCtx)throw new Error('Web Audio indisponível');
  // IMPORTANTE: esta chamada é iniciada diretamente no clique do usuário.
- if(!menuxAudioContext)menuxAudioContext=new AudioCtx();
+ if(!menuxAudioContext||menuxAudioContext.state==='closed'){
+  menuxAudioContext=new AudioCtx();
+  menuxAudioContext.onstatechange=()=>{
+   if(menuxAudioContext.state==='running'&&menuxAudioBuffer)menuxAudioReady();
+   else if(menuxAudioContext.state!=='running'&&menuxBellAudio.paused){
+    menuxAudioBlocked=true;menuxUpdateSoundButton();
+    if(menuxShouldRing())menuxSyncAlert();
+   }
+  };
+ }
  const context=menuxAudioContext;
  const resume=context.resume();
  if(!menuxAudioLoading){
@@ -2158,15 +2168,16 @@ async function menuxPrepareWebAudio(){
   })().catch(e=>{menuxAudioLoading=null;throw e});
  }
  await Promise.all([resume,menuxAudioLoading]);
+ if(context.state!=='running')throw Error('Áudio suspenso');
  return context;
 }
-function menuxPlayBuffer(){
+function menuxPlayBuffer(loop=true){
  if(!menuxAudioContext||!menuxAudioBuffer||menuxAudioContext.state!=='running')return false;
  if(menuxAudioSource){try{menuxAudioSource.stop()}catch{}}
  const source=menuxAudioContext.createBufferSource();
  const gain=menuxAudioContext.createGain();
  source.buffer=menuxAudioBuffer;
- source.loop=true;
+ source.loop=loop;
  gain.gain.value=0.95;
  source.connect(gain);
  gain.connect(menuxAudioContext.destination);
@@ -2197,8 +2208,12 @@ async function playMenuxAlert(){
   if(generation!==menuxAlertGeneration||!menuxShouldRing())return;
   menuxAudioBlocked=true;menuxUpdateSoundButton();
   console.warn('MENUX: áudio automático bloqueado:',e);
-  menuxNotice('🔔 NOVO PEDIDO! O navegador bloqueou a campainha. Abra a aba MENUX e clique em Liberar som para habilitar novamente.');
- }finally{menuxAlertInFlight=false}
+  menuxBellAudio.pause();menuxBellAudio.loop=false;
+  if(menuxAudioBuffer&&menuxAudioContext?.state==='running'&&!menuxAudioSource){
+   try{if(menuxPlayBuffer()){menuxAudioBlocked=false;menuxUpdateSoundButton();return}}catch{}
+  }
+  menuxNotice('🔔 NOVO PEDIDO! '+(e?.name==='NotAllowedError'?'O navegador bloqueou a campainha.':'A campainha não tocou.')+' Clique em Liberar som.');
+ }finally{menuxAlertInFlight=false;if(menuxShouldRing()&&(generation!==menuxAlertGeneration))menuxSyncAlert()}
 }
 menuxSoundButton.addEventListener('click',async()=>{
  if(menuxSoundEnabled&&!menuxAudioBlocked){
@@ -2219,6 +2234,7 @@ menuxSoundButton.addEventListener('click',async()=>{
   const test=menuxBellAudio.play();
   const results=await Promise.allSettled([menuxAudioTimeout(prepared),menuxAudioTimeout(test)]);
   if(results.every(r=>r.status==='rejected'))throw results[0].reason;
+  if(results[1].status==='rejected'){menuxBellAudio.pause();if(!menuxShouldRing())menuxPlayBuffer(false)}
   if(results[0].status==='rejected')console.warn('MENUX: Web Audio não preparado, usando MP3:',results[0].reason);
   menuxAudioBlocked=false;menuxSoundEnabled=true;
   localStorage.setItem(menuxSoundKey(),'on');
@@ -2226,26 +2242,34 @@ menuxSoundButton.addEventListener('click',async()=>{
   if(menuxShouldRing()){menuxStopAlert();menuxSyncAlert()}
  }catch(e){
   console.warn('MENUX: falha ao ativar som:',e);
-  menuxSoundEnabled=false;
+  menuxAudioBlocked=true;
   menuxUpdateSoundButton();
   alert('Não foi possível preparar o sino. Verifique o arquivo menux-alerta.mp3 e as permissões de som do Safari.');
  }finally{menuxSoundButton.disabled=false}
 });
 // Preferência persiste no navegador. Safari pode exigir um gesto novo para liberar áudio.
 menuxRestoreSoundPreference();
-// Tenta preparar o contexto após a primeira interação do lojista, sem tocar som de teste.
-// O desbloqueio deve começar durante o evento de clique, não após um await.
-for(const type of ['pointerdown','click','touchend'])document.addEventListener(type,function menuxUnlockOnInteraction(event){
- if(menuxSoundButton.contains(event.target))return;
- if(!menuxSoundEnabled||!restaurant)return;
- if(menuxAudioContext?.state==='running'&&menuxAudioBuffer)return;
- void menuxPrepareWebAudio().then(menuxSyncAlert).catch(e=>console.warn('MENUX: ative o áudio novamente se necessário:',e));
-},{capture:true});
-document.addEventListener('keydown',function(event){
- if(!menuxSoundEnabled||!restaurant||(!['Enter',' '].includes(event.key)))return;
- if(menuxAudioContext?.state==='running'&&menuxAudioBuffer)return;
- void menuxPrepareWebAudio().then(menuxSyncAlert).catch(()=>{});
-},{capture:true});
+function menuxAudioReady(){
+ if(!menuxSoundEnabled||menuxSoundButton.disabled||menuxAudioContext?.state!=='running'||!menuxAudioBuffer)return;
+ menuxAudioBlocked=false;menuxUpdateSoundButton();
+ if(menuxShouldRing())menuxSyncAlert();
+}
+function menuxRecoverAudio(event){
+ if(!menuxSoundEnabled||menuxSoundButton.disabled||menuxSoundButton.contains(event.target))return;
+ if(event.type==='keydown'&&!['Enter',' '].includes(event.key))return;
+ if(menuxAudioContext?.state==='running'&&menuxAudioBuffer){menuxAudioReady();return}
+ void menuxAudioTimeout(menuxPrepareWebAudio()).then(menuxAudioReady).catch(()=>{
+  if(menuxBellAudio.paused&&menuxAudioContext?.state!=='running'){menuxAudioBlocked=true;menuxUpdateSoundButton()}
+ });
+}
+for(const type of ['pointerdown','click','touchend','keydown'])document.addEventListener(type,menuxRecoverAudio,{capture:true});
+function menuxWakeAudio(){
+ if(document.hidden||!menuxSoundEnabled)return;
+ if(menuxAudioContext)menuxRecoverAudio({target:document});
+ if(menuxShouldRing())menuxSyncAlert();
+}
+window.addEventListener('pageshow',menuxWakeAudio);
+document.addEventListener('visibilitychange',menuxWakeAudio);
 // Somente na Central de Pedidos: começa um novo dia às 00:00 no horário de Brasília.
 function menuxToday(){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=t=>parts.find(p=>p.type===t)?.value;return `${get('year')}-${get('month')}-${get('day')}`;}
 // Cache em memória apenas para a loja e o dia atuais. O servidor aplica RLS em cada consulta.
