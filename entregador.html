@@ -21,6 +21,17 @@ nav,.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.maps
 dialog{margin:auto;width:min(92%,430px);color:var(--fg)}dialog::backdrop{background:#0009}
 [hidden]{display:none!important}.price{padding:12px 0;margin:12px 0;border-block:1px solid var(--line)}.ok{color:var(--ok)}.amount{font-size:22px;color:var(--gold)}#history article{padding:12px}
 @media(max-width:400px){main{padding:14px 10px}section,article{padding:14px}button,a{font-size:14px;padding:10px 8px}.stats strong{font-size:21px}}
+.route-btn{display:flex;gap:7px;line-height:1.2;font-weight:700;border:1px solid var(--edge);background:linear-gradient(var(--top),var(--base));color:var(--ink);box-shadow:inset 0 1px #ffffff40,0 2px 0 var(--edge),0 3px 6px #0002;transition:transform .12s,filter .12s}
+.maps .route-btn{flex-direction:column;padding:10px 2px;font-size:clamp(12px,3.4vw,14px)}
+.route-btn svg{width:22px;height:22px;flex:none}
+.google{--top:#3678de;--base:#164fa8;--edge:#164184;--ink:white}
+.waze{--top:#8deaff;--base:#42c8ea;--edge:#2192b1;--ink:#072f40}
+.apple{--top:#fafafa;--base:#d6dbe3;--edge:#a4aab3;--ink:#202530}
+.whats{--top:#168653;--base:#076338;--edge:#084e32;--ink:white}
+.call{--top:#ffdc8d;--base:#dba64b;--edge:#ab7621;--ink:#301d06}
+.route-btn:hover{filter:brightness(1.07)}
+.route-btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.route-btn:active{transform:translateY(2px);box-shadow:inset 0 2px 4px #0003}
 </style></head><body><main>
 <header><div><b>MENUX</b><div class="tag">ENTREGADOR</div></div><div class="row"><button id="theme">Modo claro</button><button id="exit" hidden>Sair</button></div></header>
 <div id="alert" role="alert" hidden></div><div id="status" role="status"></div>
@@ -150,14 +161,21 @@ el('notify').onclick=()=>{
  void playBell();
  try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()?.catch(()=>{})}catch{}
 };
+const routeIcons={
+ google:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+ waze:'<path d="M3 15c2 0 2-2 2-5a8 8 0 1 1 8 8H8c-2 0-4-1-5-3Z"/><path d="M10 12q3 4 6 0M10 9h.1M16 9h.1"/><circle cx="8" cy="19" r="2" fill="currentColor"/><circle cx="17" cy="19" r="2" fill="currentColor"/>',
+ apple:'<path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15M15 6v15"/>',
+ call:'<path d="M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-4 1A19 19 0 0 1 3 7q-1-4 1-4Z"/>',
+ whats:'<path d="M4 17a9.5 9.5 0 1 1 3 3l-5 2Z"/><path d="m8 7 2 3-1 1q1 3 4 4l1-1 3 1q-1 4-6 1T8 7Z" fill="currentColor" stroke-width="1"/>'
+};
 function card(o){
  const number=String(o.customer_phone||'').replace(/\D/g,''),phone=number.length===11||number.length===10?'55'+number:number;
  const query=encodeURIComponent([String(o.delivery_address||'').split(/\s*[—–]\s*(?:Complemento|Referência|Referencia)\s*:/i)[0],o.delivery_area_name,o.city,o.uf,'Brasil'].filter(Boolean).join(', '));
- const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+label+'</a>';
+ const link=(url,label,key)=>'<a class="route-btn '+key+'" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+routeIcons[key]+'</svg>'+label+'</a>';
  const due=o.paid_at?0:Number(o.total),change=o.payment_method==='cash'&&!o.paid_at&&Number(o.change_for)>due;
  return '<article><div class="row"><strong>'+esc(o.store)+' · '+esc(num(o))+'</strong><small class="ok">'+esc(states[o.status])+'</small></div><h2>'+esc(o.customer_name)+'</h2><p>'+esc(o.delivery_address)+'</p><p class="muted">'+esc([o.delivery_area_name,o.city,o.uf].filter(Boolean).join(' · '))+'</p>'+
- '<div class="maps">'+link('https://www.google.com/maps/search/?api=1&query='+query,'Google Maps')+link('https://waze.com/ul?q='+query+'&navigate=yes','Waze')+link('https://maps.apple.com/?q='+query,'Mapas Apple')+'</div>'+
- (phone?'<div class="grid">'+link('https://wa.me/'+phone,'WhatsApp')+link('tel:+'+phone,'Ligar')+'</div>':'')+
+ '<div class="maps">'+link('https://www.google.com/maps/search/?api=1&query='+query,'Google Maps','google')+link('https://waze.com/ul?q='+query+'&navigate=yes','Waze','waze')+link('https://maps.apple.com/?q='+query,'Mapas Apple','apple')+'</div>'+
+ (phone?'<div class="grid">'+link('https://wa.me/'+phone,'WhatsApp','whats')+link('tel:+'+phone,'Ligar','call')+'</div>':'')+
  '<div class="price"><div class="row"><b>'+(o.paid_at?'Já pago':'A receber')+'</b><b class="amount">'+fmt(due)+'</b></div><div class="row"><span>'+esc(methods[o.payment_method]||'Verifique com a loja')+'</span><span>Total '+fmt(o.total)+'</span></div>'+
  (change?'<div>Troco para '+fmt(o.change_for)+' · Devolver <b>'+fmt(o.change_for-due)+'</b></div>':'')+'<small>Taxa de entrega '+fmt(o.fee)+'</small></div>'+
  (o.status==='out_for_delivery'?'<button class="primary full" data-finish="'+esc(o.id)+'">Confirmar entrega</button>':'<small>Aguardando a loja marcar “Saiu para entrega”.</small>')+'</article>';
