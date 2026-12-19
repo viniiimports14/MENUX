@@ -313,7 +313,10 @@ window.mxFees={
  },
  label(rule){return !rule?'':rule.type==='percent'?String(rule.value).replace('.',',')+'%':Number(rule.value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 };
-</script><style>#cart-modal .mxQrOmit{display:none!important}</style></head><body><header><div class="cover" id="cover"></div><div class="head"><img class="logo" id="logo" alt="Logo da loja"><div><h1 id="name">Carregando loja...</h1><div class="muted" id="description"></div></div></div></header><main class="wrap"><section id="menux-welcome" class="menux-welcome" aria-live="polite"><div><span class="menux-welcome-kicker">BEM-VINDO À NOSSA LOJA</span><h2 id="menux-welcome-title">Olá! Seja bem-vindo(a)!</h2><p id="menux-welcome-detail">Escolha seus favoritos e faça seu pedido.</p></div><button id="menux-my-orders" type="button">📦 Meus pedidos</button><button id="menux-customer-signout" type="button" hidden aria-label="Sair da conta Google">Sair da conta</button></section><div class="notice">Monte seu pedido e finalize diretamente por aqui. Depois, se desejar, envie uma cópia pelo WhatsApp.</div><section id="menux-public-loyalty" class="menux-public-loyalty" hidden aria-labelledby="menux-public-loyalty-title"><h2 id="menux-public-loyalty-title">🎁 Programa de fidelidade</h2><div id="menux-public-loyalty-list" aria-live="polite"></div><div id="menux-loyalty-account" class="menux-loyalty-account" aria-live="polite"><p>Entre com sua conta Google para ver suas compras concluídas e recompensas.</p></div><p class="menux-public-loyalty-note">Compras associadas à sua conta e concluídas pela loja contam para a meta. Recompensas de desconto e frete grátis são emitidas após atingir a meta; brindes físicos ainda não estão disponíveis.</p></section><div class="menux-closed-banner" id="menux-closed-banner" role="status" hidden><strong>🔒 Loja fechada no momento</strong><p id="menux-closed-message">Confira nossos horários e volte quando estivermos abertos.</p><span>O cardápio continua disponível para consulta. Novos pedidos estão desativados.</span></div><div id="menux-store-contact" hidden><button id="menux-contact-open" type="button" aria-haspopup="dialog" aria-controls="menux-contact-modal">📍 Onde estamos · Contato</button></div>
+</script><style>#cart-modal .mxQrOmit{display:none!important}</style><style>#cover{position:relative}#mxGoogleTop:not([hidden]){display:grid;position:absolute;z-index:3;top:12px;right:12px;max-width:calc(100% - 24px);background:white;border-radius:18px;border:1px solid #dadce0;box-shadow:0 3px 14px #0003;overflow:hidden}
+#mxGoogleTop button:not([hidden]){display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;padding:11px 16px;background:white;color:#242628;font:600 14px/1.4 system-ui;border:0;cursor:pointer}
+#mxGoogleTop #mxGoogleOther:not([hidden]){border-top:1px solid #eee;font-size:12px;color:#2356a3;padding:8px}
+#mxGoogleTop button:not([hidden]):hover{background:#f3f7ff}#mxGoogleTop span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mxGoogleTop button:focus-visible{outline:2px solid #2356a3;outline-offset:-4px}</style></head><body><header><div class="cover" id="cover"><div id="mxGoogleTop" hidden><button id="mxGoogleStart" type="button"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.09-1.92 3.27-4.75 3.27-8.09Z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76C14.73 18.24 13.48 18.63 12 18.63c-2.86 0-5.29-1.93-6.16-4.53H2.16v2.84A11 11 0 0 0 12 23Z"/><path fill="#fbbc05" d="M5.84 14.1a6.7 6.7 0 0 1 0-4.2V7.06H2.16a11 11 0 0 0 0 9.88Z"/><path fill="#ea4335" d="M12 5.37c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.84 6.06L5.84 9.9C6.71 7.3 9.14 5.37 12 5.37Z"/></svg><span>Entrar com Google</span></button><button id="mxGoogleOther" type="button" hidden>Usar outra conta</button></div></div><div class="head"><img class="logo" id="logo" alt="Logo da loja"><div><h1 id="name">Carregando loja...</h1><div class="muted" id="description"></div></div></div></header><main class="wrap"><section id="menux-welcome" class="menux-welcome" aria-live="polite"><div><span class="menux-welcome-kicker">BEM-VINDO À NOSSA LOJA</span><h2 id="menux-welcome-title">Olá! Seja bem-vindo(a)!</h2><p id="menux-welcome-detail">Escolha seus favoritos e faça seu pedido.</p></div><button id="menux-my-orders" type="button">📦 Meus pedidos</button><button id="menux-customer-signout" type="button" hidden aria-label="Sair da conta Google">Sair da conta</button></section><div class="notice">Monte seu pedido e finalize diretamente por aqui. Depois, se desejar, envie uma cópia pelo WhatsApp.</div><section id="menux-public-loyalty" class="menux-public-loyalty" hidden aria-labelledby="menux-public-loyalty-title"><h2 id="menux-public-loyalty-title">🎁 Programa de fidelidade</h2><div id="menux-public-loyalty-list" aria-live="polite"></div><div id="menux-loyalty-account" class="menux-loyalty-account" aria-live="polite"><p>Entre com sua conta Google para ver suas compras concluídas e recompensas.</p></div><p class="menux-public-loyalty-note">Compras associadas à sua conta e concluídas pela loja contam para a meta. Recompensas de desconto e frete grátis são emitidas após atingir a meta; brindes físicos ainda não estão disponíveis.</p></section><div class="menux-closed-banner" id="menux-closed-banner" role="status" hidden><strong>🔒 Loja fechada no momento</strong><p id="menux-closed-message">Confira nossos horários e volte quando estivermos abertos.</p><span>O cardápio continua disponível para consulta. Novos pedidos estão desativados.</span></div><div id="menux-store-contact" hidden><button id="menux-contact-open" type="button" aria-haspopup="dialog" aria-controls="menux-contact-modal">📍 Onde estamos · Contato</button></div>
 <div id="menux-contact-modal" role="dialog" aria-modal="true" aria-labelledby="menux-contact-heading" hidden>
  <div class="menux-contact-dialog">
   <button id="menux-contact-close" type="button" aria-label="Fechar contato">×</button>
@@ -652,6 +655,38 @@ const menuxRememberFeedback=$('menux-remember-feedback');
 const menuxPhoneModal=$('menux-phone-modal');
 const menuxAuthChoice=$('menux-auth-choice');
 let menuxGoogleUser=null,menuxCloudProfile=null,menuxCloudAddressesLoaded=false,menuxUseGoogle=false;
+function mxLastGoogle(){
+ try{return JSON.parse(localStorage.getItem('menux:lastGoogle:'+checkoutSlug)||'null')}catch{return null}
+}
+function mxGoogleHeader(){
+ const top=$('mxGoogleTop');
+ top.hidden=!!menuxGoogleUser||!checkoutSb||!checkoutSlug;
+ if(menuxGoogleUser){
+  const name=String(menuxGoogleUser.user_metadata?.full_name||menuxGoogleUser.user_metadata?.name||'').trim().split(/\s+/)[0].slice(0,25);
+  const hint=menuxGoogleUser.identities?.find(i=>i.provider==='google')?.identity_data?.sub||menuxGoogleUser.user_metadata?.sub||menuxGoogleUser.email;
+  try{localStorage.setItem('menux:lastGoogle:'+checkoutSlug,JSON.stringify({name,hint}))}catch{}
+  return
+ }
+ const last=mxLastGoogle();
+ $('mxGoogleStart').querySelector('span').textContent=last?.hint?(last.name?'Continuar como '+last.name:'Usar última conta Google'):'Entrar com Google';
+ $('mxGoogleOther').hidden=!last?.hint;
+}
+async function mxGoogleLogin(other){
+ const hint=mxLastGoogle()?.hint;
+ const buttons=$('mxGoogleTop').querySelectorAll('button');
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  sessionStorage.setItem(menuxPendingCartKey(),JSON.stringify({items:cart,at:Date.now()}));
+  sessionStorage.setItem('menux:google-return:'+checkoutSlug,'header');
+  const {error}=await checkoutSb.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.menuxGoogleReturnUrl(checkoutSlug),queryParams:!other&&hint?{login_hint:hint}:{prompt:'select_account'}}});
+  if(error)throw error;
+ }catch{
+  buttons.forEach(b=>b.disabled=false);
+  alert('Não foi possível abrir o Google. Tente novamente.');
+ }
+}
+$('mxGoogleStart').onclick=()=>mxGoogleLogin(false);
+$('mxGoogleOther').onclick=()=>mxGoogleLogin(true);
 function menuxPendingCartKey(){return 'menux:google-cart:'+checkoutSlug;}
 function menuxShowWelcome(name){
  const clean=String(name||'').trim();
@@ -686,7 +721,7 @@ async function menuxCheckGoogleSession(){
   menuxCloudProfile=null;menuxCloudAddressesLoaded=false;
   $('menux-customer-signout').hidden=true;
  }
- return isGoogle;
+ mxGoogleHeader();return isGoogle;
 }
 async function menuxBeginCartAccess(){
  if(!cart.length)return;
@@ -707,7 +742,7 @@ $('menux-customer-signout').onclick=async()=>{
   await checkoutSb.auth.signOut({scope:'local'});
   menuxGoogleUser=null;menuxUseGoogle=false;menuxCloudProfile=null;menuxCloudAddressesLoaded=false;
   $('menux-customer-signout').hidden=true;
-  menuxShowWelcome('');
+  menuxShowWelcome('');mxGoogleHeader();
   clearTrackingShortcut();
   try{const saved=JSON.parse(localStorage.getItem('menux:last:'+checkoutSlug)||'null');if(saved)setTrackingShortcut(saved,false)}catch(e){}
  }catch(e){console.warn('MENUX: não foi possível sair da conta',e)}
@@ -786,14 +821,14 @@ async function menuxOpenGoogleCart(){
 async function menuxRestoreGoogleSession(){
  try{
   await menuxCheckGoogleSession();
-  const cartReturn=sessionStorage.getItem('menux:google-return:'+checkoutSlug)==='1';
+  const origin=sessionStorage.getItem('menux:google-return:'+checkoutSlug);const cartReturn=origin==='1',headerReturn=origin==='header';
   const trackingReturn=sessionStorage.getItem('menux:tracking-google-return:'+checkoutSlug)==='1';
   if(trackingReturn)sessionStorage.removeItem('menux:tracking-google-return:'+checkoutSlug);
   if(menuxGoogleUser){
    menuxShowWelcome(menuxGoogleDisplayName());
    // A conta Google é prioritária. Nunca mostrar um pedido local de outra sessão.
    clearTrackingShortcut();
-   if(cartReturn){
+   if(cartReturn||headerReturn){
     sessionStorage.removeItem('menux:google-return:'+checkoutSlug);
     let pending;try{pending=JSON.parse(sessionStorage.getItem(menuxPendingCartKey())||'null')}catch(e){}
     sessionStorage.removeItem(menuxPendingCartKey());
@@ -802,6 +837,7 @@ async function menuxRestoreGoogleSession(){
      cart=pending.items.filter(item=>ids.has(String(item.product_id))&&Number.isInteger(item.quantity)&&item.quantity>0&&item.quantity<=99&&Array.isArray(item.options)).slice(0,30);
     }
    }
+   if(headerReturn)refreshCart();
    if(cart.length&&cartReturn)await menuxOpenGoogleCart();
    // Só itens registrados na conta aparecem no botão Meus pedidos.
    let ref=null;
