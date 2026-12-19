@@ -43,7 +43,7 @@ dialog{margin:auto;width:min(92%,430px);color:var(--fg)}dialog::backdrop{backgro
 <button id="switch" class="full" hidden>Já tenho conta</button></section>
 <section id="claim" hidden><h1>Aceitar convite</h1><p id="who"></p><button id="join" class="primary full">Vincular minha conta</button><button id="skip" class="full">Cancelar convite</button></section>
 <div id="board" hidden>
-<div class="row"><div><h1 id="hello"></h1><p id="shops" class="muted"></p></div><button id="sync">Atualizar</button></div>
+<div class="row"><div><h1 id="hello"></h1><p id="shops" style="white-space:pre-line" class="muted"></p></div><button id="sync">Atualizar</button></div>
 <button class="full" id="notify">Ativar avisos</button><p class="muted" id="pushInfo" role="status" style="margin-top:8px">No iPhone, abra o app pela Tela de Início e ative os avisos.</p>
 <section class="stats row"><div><small>Taxas de hoje</small><strong id="fees"></strong></div><div><small>Concluídas hoje</small><strong id="count"></strong></div></section>
 <nav><button id="active" aria-pressed="true">Em andamento</button><button id="past" aria-pressed="false">Histórico</button></nav>
@@ -212,6 +212,20 @@ function customerWhatsApp(phone,store){
  const message=name?'Olá! Sou seu entregador da loja '+name+'. Estou entrando em contato sobre a entrega do seu pedido.':'Olá! Sou o entregador responsável pelo seu pedido.';
  return 'https://wa.me/'+phone+'?text='+encodeURIComponent(message);
 }
+function mxDuration(seconds){
+ const n=Math.max(0,Math.round(seconds)),m=Math.floor(n/60),s=n%60;
+ return (m?m+' min':'')+(s||!m?(m?' ':'')+s+' s':'')
+}
+let mxTimeOffset=0;
+function mxElapsed(at){return Math.max(0,(Date.now()+mxTimeOffset-Date.parse(at))/1000)}
+function mxTick(){
+ for(const node of document.querySelectorAll('[data-mx-clock]')){
+ const label=mxDuration(Math.floor(mxElapsed(node.dataset.mxClock)));
+ if(node.textContent!==label)node.textContent=label
+ }
+}
+function mxMean(t){return t?.trips?'Média geral · '+mxDuration(t.mean_s)+' ('+t.trips+(t.trips===1?' entrega':' entregas')+')':'Média geral · Aguardando a primeira entrega cronometrada'}
+setInterval(()=>{if(!document.hidden)mxTick()},1000);
 function card(o){
  const number=String(o.customer_phone||'').replace(/\D/g,''),phone=number.length===11||number.length===10?'55'+number:number;
  const query=encodeURIComponent([String(o.delivery_address||'').split(/\s*[—–]\s*(?:Complemento|Referência|Referencia)\s*:/i)[0],o.delivery_area_name,o.city,o.uf,'Brasil'].filter(Boolean).join(', '));
@@ -222,6 +236,7 @@ function card(o){
  (phone?'<div class="grid">'+link(customerWhatsApp(phone,o.store),'WhatsApp','whats')+link('tel:+'+phone,'Ligar','call')+'</div>':'')+
  '<div class="price"><div class="row"><b>'+(o.paid_at?'Já pago':'A receber')+'</b><b class="amount">'+fmt(due)+'</b></div><div class="row"><span>'+esc(methods[o.payment_method]||'Verifique com a loja')+'</span><span>Total '+fmt(o.total)+'</span></div>'+
  (change?'<div>Troco para '+fmt(o.change_for)+' · Devolver <b>'+fmt(o.change_for-due)+'</b></div>':'')+'<small>Taxa de entrega '+fmt(o.fee)+'</small></div>'+
+ (o.mx_departed_at?'<p>Em rota há <strong data-mx-clock="'+esc(o.mx_departed_at)+'">'+mxDuration(mxElapsed(o.mx_departed_at))+'</strong></p>':'')+
  (o.status==='out_for_delivery'?'<button class="primary full" data-finish="'+esc(o.id)+'">Confirmar entrega</button>':'<small>Aguardando a loja marcar “Saiu para entrega”.</small>')+'</article>';
 }
 function queue(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(true),150)}
@@ -234,12 +249,12 @@ async function refresh(force=false){
  const data=await rpc('board',{p_from:valid?from:t,p_to:valid?to:t,p_history:hist});
  if(request!==seq)return;
  const changed=JSON.stringify(data.jobs)!==JSON.stringify(jobs);
- jobs=data.jobs;
+ jobs=data.jobs;mxTimeOffset=Date.parse(data.now)-Date.now();
  if(seen&&jobs.some(o=>!seen.has(o.id)))alertJob();
  seen=new Set(jobs.map(o=>o.id));
  if(current&&!seen.has(current.id)&&!el('done').disabled)el('finish').close();
  txt('hello',data.drivers.length?'Olá, '+data.drivers[0].name:'Aguardando convite');
- txt('shops',data.drivers.map(d=>d.store).join(' • ')||'Peça ao lojista um link de acesso.');
+ txt('shops',data.drivers.map(d=>d.store+' · '+mxMean(d.timing)).join('\n')||'Peça ao lojista um link de acesso.');
  el('jobs').innerHTML=jobs.map(card).join('')||'<section>Nenhuma entrega em andamento.</section>';
  txt('active','Em andamento ('+jobs.length+')');
  if(hist){
@@ -249,12 +264,12 @@ async function refresh(force=false){
   if(request!==seq)return;
   txt('fees',sum(daily));txt('count',daily.length);
   txt('summary',valid?rows.length+(rows.length===1?' entrega · ':' entregas · ')+sum(rows)+' em taxas':'Confira as datas selecionadas.');
-  el('history').innerHTML=valid?rows.map(o=>'<article class="row"><div><strong>'+esc(num(o))+' · '+esc(o.store)+'</strong><br><small>'+esc(o.order_day.split('-').reverse().join('/'))+'</small></div><b>'+fmt(o.fee)+'</b></article>').join(''):'';
+  el('history').innerHTML=valid?rows.map(o=>'<article class="row"><div><strong>'+esc(num(o))+' · '+esc(o.store)+'</strong><br><small>'+esc(o.order_day.split('-').reverse().join('/'))+(o.duration_s!=null?' · '+mxDuration(o.duration_s):'')+'</small></div><b>'+fmt(o.fee)+'</b></article>').join(''):'';
  }else if(changed)queue();
  status('Atualizado às '+new Date().toLocaleTimeString('pt-BR'));
  }catch(e){
  if(request!==seq)return;
- el('jobs').replaceChildren();el('history').replaceChildren();txt('fees','—');txt('count','—');txt('summary','');historyKey='';
+ txt('shops','');el('jobs').replaceChildren();el('history').replaceChildren();txt('fees','—');txt('count','—');txt('summary','');historyKey='';
  status('Sem atualização. Confira a conexão ou entre novamente.',true);
  }}
 async function start(u){
