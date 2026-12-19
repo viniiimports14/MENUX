@@ -4553,14 +4553,14 @@ function driverControls(c){
  const state=driverAccess[c.id],active=state==='active';
  return '<span class="small" style="color:var(--gold2)">'+(active?'Acesso ativo':state==='pending'?'Convite pendente':state==='expired'?'Convite expirado':'Sem acesso')+'</span>'+
  (active?'':'<button class="btn primary" data-access="invite" data-driver="'+safe(c.id)+'">'+(state?'Novo convite':'Gerar convite')+'</button>')+
- (state?'<button class="btn" data-access="revoke" data-driver="'+safe(c.id)+'">'+(active?'Revogar acesso':'Cancelar convite')+'</button>':'');
+ (state?'<button class="btn" data-access="revoke" data-driver="'+safe(c.id)+'">'+(active?'Cancelar acesso':'Cancelar convite')+'</button>':'');
 }
 el('menuxCourierList').addEventListener('click',async e=>{
  const b=e.target.closest('[data-access]');if(!b||courierStore!==restaurant?.id)return;
  const c=couriers.find(v=>v.id===b.dataset.driver),id=courierStore;
  if(!c)return;
- const revoke=b.dataset.access==='revoke';
- if((revoke||driverAccess[c.id]==='pending')&&!confirm((revoke?'Cancelar o convite ou revogar o acesso de ':'Invalidar o convite anterior e gerar outro para ')+c.name+'?'))return;
+ const revoke=b.dataset.access==='revoke',hadAccess=driverAccess[c.id]==='active';
+ if((revoke||driverAccess[c.id]==='pending')&&!confirm((revoke?(hadAccess?'Cancelar o acesso de ':'Cancelar o convite de '):'Cancelar o convite anterior e gerar outro para ')+c.name+'?'))return;
  b.disabled=true;
  try{
  const {data,error}=await sb.rpc('mx_driver_admin',{p_store:id,p_driver:c.id,p_action:b.dataset.access});
@@ -4576,7 +4576,7 @@ el('menuxCourierList').addEventListener('click',async e=>{
  copy.onclick=async()=>{try{await navigator.clipboard.writeText(url.href);copy.textContent='Link copiado'}catch{d.querySelector('input').select();copy.textContent='Selecione e copie'}};
  d.onclose=()=>d.remove();document.body.append(d);d.showModal();
  }
- await load();
+ const refreshed=await load();if(revoke&&refreshed)status(hadAccess?'Acesso cancelado.':'Convite cancelado.');
  }catch(err){status(err.message)}finally{b.disabled=false}
 });
 let couriers=[],courierStore='',request=0,selectedOrder=null;
