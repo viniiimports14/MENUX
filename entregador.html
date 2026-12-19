@@ -44,7 +44,7 @@ dialog{margin:auto;width:min(92%,430px);color:var(--fg)}dialog::backdrop{backgro
 <section id="claim" hidden><h1>Aceitar convite</h1><p id="who"></p><button id="join" class="primary full">Vincular minha conta</button><button id="skip" class="full">Cancelar convite</button></section>
 <div id="board" hidden>
 <div class="row"><div><h1 id="hello"></h1><p id="shops" class="muted"></p></div><button id="sync">Atualizar</button></div>
-<button class="full" id="notify">Ativar avisos</button><p class="muted" style="margin-top:8px">Mantenha o painel aberto para receber avisos. Adicione esta página à tela inicial pelo menu do navegador.</p>
+<button class="full" id="notify">Ativar avisos</button><p class="muted" id="pushInfo" role="status" style="margin-top:8px">No iPhone, abra o app pela Tela de Início e ative os avisos.</p>
 <section class="stats row"><div><small>Taxas de hoje</small><strong id="fees"></strong></div><div><small>Concluídas hoje</small><strong id="count"></strong></div></section>
 <nav><button id="active" aria-pressed="true">Em andamento</button><button id="past" aria-pressed="false">Histórico</button></nav>
 <div id="jobs"></div>
@@ -106,7 +106,7 @@ el('auth').onsubmit=async e=>{
  }
  finally{el('enter').disabled=el('switch').disabled=false}
 };
-el('exit').onclick=async()=>{sessionStorage.removeItem('mxInvite');await sb.auth.signOut({scope:'local'});localStorage.removeItem('menux_driver_auth');location.replace(location.pathname)};
+el('exit').onclick=async()=>{await removeDevice().catch(()=>{});localStorage.mxDriverAlerts='0';sessionStorage.removeItem('mxInvite');await sb.auth.signOut({scope:'local'});localStorage.removeItem('menux_driver_auth');location.replace(location.pathname)};
 el('skip').onclick=()=>{sessionStorage.removeItem('mxInvite');location.replace(location.pathname)};
 el('join').onclick=async()=>{el('join').disabled=true;try{await rpc('join',{p_token:token});sessionStorage.removeItem('mxInvite');token='';await start(user)}catch(e){status(e.message,true)}finally{el('join').disabled=false}};
 function alertJob(){
@@ -114,13 +114,13 @@ function alertJob(){
  if(localStorage.mxDriverAlerts!=='1')return;
  try{navigator.vibrate?.([160,70,160])}catch{}
  playBell();
- if('Notification'in window&&Notification.permission==='granted'){
+ if(!pushActive&&'Notification'in window&&Notification.permission==='granted'){
  const options={body:'Abra o painel para ver a nova entrega.',tag:'menux-entrega',icon:'./menux-icon-180.png'};
  if(alarm)alarm.showNotification('MENUX Entregador',options).catch(()=>{});else try{new Notification('MENUX Entregador',options)}catch{}
  }}
 const alertsOn=()=>localStorage.mxDriverAlerts==='1';
 function notifications(){
- txt('notify',alertsOn()?'Desativar avisos':'Ativar avisos');
+ txt('notify',!alertsOn()?'Ativar avisos':registration&&!pushActive&&Notification.permission!=='denied'?'Ativar no aparelho':'Desativar avisos');
 }
 async function prepareSound(){
  try{
@@ -151,11 +151,54 @@ async function playBell(){
 function restoreSound(){if(alertsOn()&&beep?.state!=='running')void prepareSound()}
 for(const ev of ['click','keydown','pageshow'])window.addEventListener(ev,restoreSound);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)restoreSound()});
-el('notify').onclick=()=>{
- localStorage.mxDriverAlerts=alertsOn()?'0':'1';notifications();
- if(!alertsOn())return;
- void prepareSound();
- try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()?.catch(()=>{})}catch{}
+let pushActive=false,registration;
+const pushInfo=message=>txt('pushInfo',message);
+navigator.serviceWorker?.addEventListener('message',e=>{if(user&&e.data==='refresh')queue()});
+function initPush(){
+ if(!('serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window)){
+  pushInfo('Avisos apenas com o painel aberto. No iPhone, use Adicionar à Tela de Início no Safari e abra pelo ícone.');return
+ }
+ registration=navigator.serviceWorker.register('./entregador-sw.js',{scope:'./entregador.html',updateViaCache:'none'}).then(async reg=>{
+  alarm=reg;
+  if(!reg.active)await navigator.serviceWorker.ready;
+  return reg
+ }).catch(()=>null);
+ if(alertsOn()&&Notification.permission==='granted')void setupPush(false);
+ else if(alertsOn()){pushInfo('Avisos apenas com o painel aberto. Toque para ativar no aparelho.');notifications()}
+}
+async function removeDevice(){
+ const reg=await registration,sub=await reg?.pushManager.getSubscription();
+ if(!sub)return;
+ try{await rpc('device',{p_remove:sub.endpoint})}finally{await sub.unsubscribe()}
+}
+async function setupPush(interactive){
+ const btn=el('notify');btn.disabled=true;
+ try{
+ if(!registration)return;
+ if(interactive&&Notification.permission==='default')await Notification.requestPermission();
+ if(Notification.permission!=='granted'){pushInfo('Avisos apenas com o painel aberto. Permita as notificações do MENUX Entregador nos ajustes do aparelho.');return}
+ const reg=await registration;
+ if(!reg)throw Error();
+ const key=await rpc('device',{});
+ if(!key)throw Error();
+ const applicationServerKey=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+ const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
+ await rpc('device',{p_sub:sub.toJSON()});
+ pushActive=true;
+ pushInfo('Aparelho cadastrado para receber novas entregas mesmo com o app fechado.');
+ }catch{pushInfo('Avisos apenas com o painel aberto. Toque em Ativar no aparelho para tentar novamente.')}
+ finally{btn.disabled=false;notifications()}
+}
+el('notify').onclick=async()=>{
+ const retry=alertsOn()&&registration&&!pushActive&&Notification.permission!=='denied';
+ if(alertsOn()&&!retry){
+ el('notify').disabled=true;
+ try{await removeDevice();localStorage.mxDriverAlerts='0';pushActive=false;pushInfo('Avisos desligados neste aparelho.')}
+ catch{pushInfo('Não foi possível confirmar a desativação. Confira a conexão e tente novamente.')}
+ finally{el('notify').disabled=false;notifications()}
+ return
+ }
+ localStorage.mxDriverAlerts='1';void prepareSound();await setupPush(true);
 };
 const routeIcons={
  google:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
@@ -213,7 +256,7 @@ async function start(u){
  user=u;hide('login',true);hide('exit',false);hide('claim',!token);status('');
  if(token){txt('who','Vincular o convite ao e-mail '+user.email+'? Se a conta não for sua, saia e abra o link novamente.');return}
  hide('board',false);notifications();restoreSound();
- if('serviceWorker'in navigator)navigator.serviceWorker.register('./entregador-sw.js',{scope:'./entregador.html'}).then(reg=>alarm=reg).catch(()=>{});
+ initPush();
  await refresh(true);
  channel=sb.channel('driver-board-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'menux_delivery_signal'},queue).subscribe(s=>{if(s==='SUBSCRIBED')queue()});
 }
