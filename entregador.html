@@ -71,20 +71,29 @@ function login(){
  txt('title',signup?'Crie seu acesso':'Acessar entregas');txt('enter',signup?'Criar conta':'Entrar');
  txt('switch',signup?'Já tenho conta':'Criar conta de entregador');
  el('pass').autocomplete=signup?'new-password':'current-password';
- if(token)txt('intro',signup?'Use seu próprio e-mail e uma senha de pelo menos 8 caracteres.':'Entre para aceitar o convite da loja.');
+ if(token)txt('intro',signup?'Já usa a MENUX? Toque em “Já tenho conta”. Para criar uma conta, use seu próprio e-mail e uma senha de pelo menos 8 caracteres.':'Entre para aceitar o convite da loja.');
 }
-el('switch').onclick=()=>{signup=!signup;login()};
+el('switch').onclick=()=>{signup=!signup;status('');el('pass').value=el('again').value='';login()};
 el('auth').onsubmit=async e=>{
  e.preventDefault();const email=el('email').value.trim(),password=el('pass').value;
  if(signup&&(password.length<8||password!==el('again').value)){status('Use pelo menos 8 caracteres e confirme a mesma senha.',true);return}
- el('enter').disabled=true;
+ el('enter').disabled=el('switch').disabled=true;status('');
  try{
  const {data,error}=await (signup?sb.auth.signUp({email,password}):sb.auth.signInWithPassword({email,password}));
  if(error)throw error;
  if(!data.session){signup=false;login();status('Confirme seu e-mail e entre para continuar.');return}
  el('auth').reset();await start(data.session.user);
- }catch(err){status(signup?'Não foi possível cadastrar. Se já tem conta, toque em Já tenho conta.':'Confira o e-mail, a senha e a conexão.',true)}
- finally{el('enter').disabled=false}
+ }catch(err){
+ const code=err?.code;
+ if(signup&&(['user_already_exists','email_exists'].includes(code)||/already (registered|exists)/i.test(err?.message||''))){
+ signup=false;login();el('email').value=email;el('pass').value=el('again').value='';
+ txt('intro','Este e-mail já tem conta na MENUX. Use a senha que você já usa na MENUX para aceitar o convite. Se a conta não é sua, toque em “Criar conta de entregador” e use outro e-mail.');
+ el('pass').focus();return
+ }
+ const messages={weak_password:'Escolha uma senha mais forte, com letras e números.',email_address_invalid:'Confira o endereço de e-mail.',email_not_confirmed:'Confirme seu e-mail antes de entrar.',invalid_credentials:'E-mail ou senha incorretos. Use a senha da sua conta MENUX.'};
+ status(err?.status===429?'Muitas tentativas. Aguarde alguns minutos e tente novamente.':messages[code]||(signup?'Não foi possível criar a conta. Confira o e-mail e a conexão.':'Confira o e-mail, a senha e a conexão.'),true)
+ }
+ finally{el('enter').disabled=el('switch').disabled=false}
 };
 el('exit').onclick=async()=>{sessionStorage.removeItem('mxInvite');await sb.auth.signOut({scope:'local'});localStorage.removeItem('menux_driver_auth');location.replace(location.pathname)};
 el('skip').onclick=()=>{sessionStorage.removeItem('mxInvite');location.replace(location.pathname)};
