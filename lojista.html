@@ -637,7 +637,19 @@ body>.mxSaveFeedback{position:fixed;bottom:78px;left:50%;transform:translateX(-5
 <div id="menuxOnboardingSteps" style="display:grid;gap:9px;margin-top:15px" aria-live="polite"></div>
 </section>
 </section>
-<section class="page" id="orders"><div class="row between menux-orders-toolbar"><h2 class="menux-orders-subtitle">Central de pedidos</h2><div class="menux-manual-top-actions"><button class="btn primary" type="button" id="menuxManualNew">＋ Pedido manual</button><button class="btn" id="refreshOrders">↻ Atualizar pedidos</button></div></div><p class="muted small menux-orders-helper">Atualização automática a cada 20 segundos · A lista reinicia à meia-noite sem apagar o histórico.</p><div id="menuxPrintWarning" role="status" aria-live="polite" hidden style="margin:10px 0 14px;padding:13px 15px;border:1px solid #d99a5266;border-radius:12px;background:#d99a5212;color:inherit"><b style="color:#e3ad65">⚠ Atenção à impressão automática</b><p id="menuxPrintWarningText" style="margin:6px 0 0;font-size:13px;overflow-wrap:anywhere"></p><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:9px"><button type="button" class="btn" id="menuxPrintWarningRetry">Verificar conexão</button><button type="button" class="btn" id="menuxPrintWarningOpen">Configurar impressão</button><button type="button" class="btn" id="menuxPrintWarningAck" hidden>Já conferi os pedidos</button></div></div><div class="card" id="menuxMainOrders"><div class="muted small">Carregando pedidos online...</div></div><div class="card" id="menuxReviewInvites" style="margin-top:14px;display:block"><h3 style="margin:0 0 10px">⭐ Solicitar avaliações de pedidos concluídos</h3><p class="muted small">Sem alterar os cartões dos pedidos. Abra o WhatsApp individualmente apenas para clientes que autorizaram esse contato. Nenhuma mensagem é enviada automaticamente.</p><div id="menuxReviewReminder" class="muted small" style="margin-top:10px" aria-live="polite"></div><div id="menuxReviewInvitesList" style="margin-top:12px"></div></div><div id="ordersList" hidden aria-hidden="true"></div></section>
+<section class="page" id="orders"><div class="row between menux-orders-toolbar"><h2 class="menux-orders-subtitle">Central de pedidos</h2><div class="menux-manual-top-actions"><button class="btn primary" type="button" id="menuxManualNew">＋ Pedido manual</button><button class="btn" id="refreshOrders">↻ Atualizar pedidos</button></div></div><p class="muted small menux-orders-helper">Atualização automática a cada 20 segundos · A lista reinicia à meia-noite sem apagar o histórico.</p><div id="menuxPrintWarning" role="status" aria-live="polite" hidden style="margin:10px 0 14px;padding:13px 15px;border:1px solid #d99a5266;border-radius:12px;background:#d99a5212;color:inherit"><b style="color:#e3ad65">⚠ Atenção à impressão automática</b><p id="menuxPrintWarningText" style="margin:6px 0 0;font-size:13px;overflow-wrap:anywhere"></p><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:9px"><button type="button" class="btn" id="menuxPrintWarningRetry">Verificar conexão</button><button type="button" class="btn" id="menuxPrintWarningOpen">Configurar impressão</button><button type="button" class="btn" id="menuxPrintWarningAck" hidden>Já conferi os pedidos</button></div></div><style>
+#mxOrderViews{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;background:var(--panel);padding:5px;border:1px solid var(--line);border-radius:16px}
+#mxOrderViews button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:43px;background:transparent;color:inherit;border:1px solid transparent;border-radius:11px;font-weight:700;font-size:14px;padding:8px 12px;cursor:pointer}
+#mxOrderViews button:hover{border-color:var(--gold)}
+#mxOrderViews button[aria-pressed="true"]{background:linear-gradient(105deg,#f6d58a,#d6a046);color:#251904}
+#mxOrderViews b{padding:2px 8px;border-radius:20px;background:#8882;font-variant-numeric:tabular-nums}
+#mxOrderViews [aria-pressed="true"] b{background:#fff6}
+#mxOrderViews button:focus-visible{outline:2px solid var(--gold)}
+#orders #menuxMainOrders[hidden],#orders #menuxReviewInvites[hidden],#orders #mxOrderDue[hidden]{display:none!important}
+#mxCancelled summary{cursor:pointer;padding:14px 0;font-weight:700}
+#mxOrderDue{margin-bottom:12px;white-space:normal;text-align:left}
+@media(max-width:580px){#mxOrderViews button{font-size:13px;padding:6px;gap:5px}#mxOrderViews button:last-child{flex-basis:100%}}
+</style><div id="mxOrderViews" role="group" aria-label="Pedidos de hoje"><button type="button" data-view="active" aria-pressed="true">Em andamento <b>0</b></button><button type="button" data-view="completed" aria-pressed="false">Concluídos <b>0</b></button><button type="button" data-view="reviews" aria-pressed="false">Falta pedir avaliação <b>…</b></button></div><button id="mxOrderDue" class="btn" type="button" hidden></button><div class="card" id="menuxMainOrders"><div class="muted small">Carregando pedidos online...</div></div><div class="card" id="menuxReviewInvites" hidden style="margin-top:14px;display:block"><h3 style="margin:0 0 10px">⭐ Solicitar avaliações de pedidos concluídos</h3><p class="muted small">Um convite por cliente por dia. Envie pelo WhatsApp apenas com autorização e marque como enviado neste navegador.</p><div id="menuxReviewReminder" class="muted small" style="margin-top:10px" aria-live="polite"></div><div id="menuxReviewInvitesList" style="margin-top:12px"></div></div><div id="ordersList" hidden aria-hidden="true"></div></section>
 <section class="page" id="cash"><div class="mx-cash-head"><div><p class="muted small">Acompanhe os recebimentos e o dinheiro disponível no caixa.</p></div><button type="button" class="btn" id="mxCashRefresh">↻ Atualizar</button></div><div id="mxCashSummary"></div><div id="mxCashActions" class="row mx-cash-actions" style="flex-wrap:wrap;gap:8px"></div><div id="mxCashPending" class="card mx-cash-panel" hidden></div><div class="mx-cash-columns"><div class="card mx-cash-panel"><h3>Movimentações</h3><div id="mxCashMoves"></div></div><div class="card mx-cash-panel"><h3>Histórico de fechamentos</h3><div id="mxCashHistory"></div></div></div></section><section class="page" id="tabs"><div class="card"><h2>Comandas de mesa</h2><p class="muted small">O primeiro pedido pelo QR Code abre a comanda. Os próximos pedidos da mesma mesa entram nessa conta até o fechamento. Para lançar um item, use Adicionar consumo. Finalize o preparo e receba o saldo total da mesa em uma única operação, com uma ou várias formas de pagamento.</p><button type="button" class="btn primary" id="mxTabOpen">＋ Abrir mesa</button><div id="mxTabsList"></div></div></section><section class="page" id="motoboys"><div class="row between"><h2>Motoboys</h2><button type="button" class="btn primary" id="menuxCourierNew">＋ Cadastrar motoboy</button></div><p class="muted small">Cadastre o motoboy e gere o convite para o <a href="./entregador.html" target="_blank" rel="noopener" style="color:var(--gold2)">MENUX Entregador ↗</a>. Após ativar o acesso, ele verá as entregas vinculadas e poderá concluí-las após a saída. O WhatsApp continua disponível.</p><div class="card" id="menuxCourierEditor" hidden><form id="menuxCourierForm"><input name="id" type="hidden"><div class="formgrid"><div class="formgroup"><label>Nome do motoboy</label><input name="name" maxlength="120" required placeholder="Ex.: João"></div><div class="formgroup"><label>WhatsApp com DDD</label><input name="phone" type="tel" inputmode="tel" required placeholder="(22) 99999-9999"></div></div><div class="row" style="flex-wrap:wrap"><button class="btn primary" type="submit">Salvar motoboy</button><button class="btn" type="button" id="menuxCourierCancel">Cancelar</button></div></form></div><div class="card" style="margin-bottom:14px"><h3>Tempo de entrega por motoboy</h3><p class="small muted">Todo o histórico cronometrado, da saída à confirmação. O filtro abaixo vale só para o relatório de entregas.</p><div id="mxTimesList">Carregando…</div></div><div class="card" id="mxCourierReport">
 <div class="row between" style="flex-wrap:wrap;gap:10px"><h3 style="margin:0">Entregas por motoboy</h3><div class="row" style="flex-wrap:wrap"><select class="field" id="mxCourierPeriod" aria-label="Período das entregas"><option value="1">Diário · Hoje</option><option value="7">Últimos 7 dias</option><option value="15">Últimos 15 dias</option><option value="30">Últimos 30 dias</option><option value="custom">Personalizar</option></select><div id="mxCourierRange" hidden style="max-width:100%"><div class="row" style="flex-wrap:wrap;gap:8px"><label style="max-width:100%">De <input class="field" type="date" style="max-width:100%" id="mxCourierStart"></label><label style="max-width:100%">Até <input class="field" type="date" style="max-width:100%" id="mxCourierEnd"></label></div></div><button class="btn" type="button" id="mxCourierRefresh">Atualizar</button></div></div>
 <p class="muted small" id="mxCourierDates"></p>
@@ -2087,6 +2099,19 @@ $('catalogForm').addEventListener('submit',async e=>{
 <dialog id="menuxOrderDialog" aria-labelledby="menuxOrderDialogTitle"><div class="menux-detail-wrap"><div class="menux-detail-head"><h2 id="menuxOrderDialogTitle">Detalhes do pedido</h2><button class="menux-detail-close" type="button" data-close-menux-details aria-label="Fechar detalhes">×</button></div><div id="menuxOrderDialogContent"></div></div></dialog>
 <script>
 (function(){const box=document.getElementById('menux-incoming'),list=document.getElementById('menux-incoming-list'),message=document.getElementById('menux-incoming-message');document.getElementById('menux-incoming-open').onclick=()=>{box.hidden=false;refreshMenuxOrders()};document.getElementById('menux-incoming-close').onclick=()=>box.hidden=true;const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const menuxOrderNumber=o=>o&&o.daily_number!=null?'#'+String(o.daily_number).padStart(3,'0'):'#'+String(o?.id||'').slice(0,8).toUpperCase();const moneyIncoming=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0);const statusNames={pending:'Recebido',accepted:'Aceito',preparing:'Preparando',ready:'Pronto',out_for_delivery:'Saiu para entrega',completed:'Concluído',cancelled:'Cancelado'};let onlineOrders=[];
+let mxOrderView='active',mxOrderShop='',mxDrawOrders=null;
+const mxViewBar=document.getElementById('mxOrderViews'),mxDue=document.getElementById('mxOrderDue');
+function mxChooseView(view){
+ mxOrderView=view;
+ for(const b of mxViewBar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
+ document.getElementById('menuxReviewInvites').hidden=view!=='reviews';
+ document.getElementById('menuxMainOrders').hidden=view==='reviews';
+ if(view==='reviews')void window.menuxRefreshReviewInvites?.();
+ mxDrawOrders?.();
+}
+mxViewBar.onclick=e=>{const b=e.target.closest('button[data-view]');if(b)mxChooseView(b.dataset.view)};
+mxDue.onclick=()=>{mxChooseView('completed');document.querySelector('#menuxMainOrders .mxTablePay')?.scrollIntoView({block:'center'})};
+
 // Áudio aprovado para a MENUX. O MP3 deve estar na mesma pasta de lojista.html.
 // Alerta TRIM-TRIM: decodifica o MP3 no gesto de clique para usar Web Audio
 // nas próximas consultas. Safari pode suspender o contexto em segundo plano;
@@ -2332,8 +2357,12 @@ message.textContent=onlineOrders.length+' pedido(s) online · Atualizar para con
 const main=document.getElementById('menuxMainOrders');
 if(main){
 const ordered=onlineOrders.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-main.innerHTML='<div class="menux-orders-header"><b>Pedidos de hoje <span class="menux-order-count">('+ordered.length+')</span></b><span class="menux-orders-auto-label">● Atualização automática</span></div>'+
-'<div class="menux-orders-grid">'+(ordered.map(o=>{
+if(mxOrderShop!==restaurant.id){mxOrderShop=restaurant.id;mxDrawOrders=null;mxChooseView('active')}
+const active=ordered.filter(o=>!['completed','cancelled'].includes(o.status)),completed=ordered.filter(o=>o.status==='completed'),cancelled=ordered.filter(o=>o.status==='cancelled');
+const due=completed.filter(o=>['table','dine_in'].includes(o.fulfillment)&&(!o.paid_at||(o.table_tab_id&&!o.mx_bill?.closed)));
+mxViewBar.querySelector('[data-view="active"] b').textContent=active.length;
+mxViewBar.querySelector('[data-view="completed"] b').textContent=completed.length;
+const renderOrder=o=>{
  const orderItems=items.filter(i=>i.order_id===o.id);
  const itemCount=orderItems.reduce((total,i)=>total+(Number(i.quantity)||0),0);
  const firstItem=orderItems[0];
@@ -2357,9 +2386,21 @@ main.innerHTML='<div class="menux-orders-header"><b>Pedidos de hoje <span class=
  const action=({pending:['accepted','Aceitar pedido'],accepted:['preparing','Iniciar preparo'],preparing:['ready','Marcar pronto'],ready:[o.fulfillment==='delivery'?'out_for_delivery':'completed',o.fulfillment==='delivery'?'Saiu para entrega':'Concluir'],out_for_delivery:['completed','Concluir']})[o.status];
  const manualBadge=o.source==='manual'?'<span class="menux-manual-badge">✍️ MANUAL</span>':'';
  const fulfillmentLabel=o.fulfillment==='delivery'?'🚚 ENTREGA':o.fulfillment==='pickup'?'🏪 RETIRADA':o.fulfillment==='table'||o.fulfillment==='dine_in'?'🍽️ MESA'+(o.table_number?' '+escapeHtml(o.table_number):''):'📋 '+escapeHtml(o.fulfillment||'Atendimento');
- return '<article class="menux-order-card'+(tablePayment&&o.table_tab_id?' mxHasBill':'')+'"><div class="menux-order-top"><div><div class="menux-fulfillment-row"><div class="menux-fulfillment">'+fulfillmentLabel+'</div>'+(o.fulfillment==='delivery'&&!['cancelled','completed'].includes(o.status)?'<button type="button" class="btn menux-courier-inline" data-courier-order="'+o.id+'">'+(o.courier_name?'Motoboy · '+escapeHtml(o.courier_name):'Enviar ao motoboy')+'</button>':'')+'</div>'+manualBadge+(o.mx_departed_at&&o.status==='out_for_delivery'?'<div class="small">Em rota há <strong data-mx-clock="'+escapeHtml(o.mx_departed_at)+'"></strong></div>':o.mx_delivered_at?'<div class="small">Entregue em '+window.mxTripDuration((Date.parse(o.mx_delivered_at)-Date.parse(o.mx_departed_at))/1000)+'</div>':'')+'<div class="menux-order-customer">'+escapeHtml(o.customer_name)+'</div><div class="menux-order-meta">Pedido '+escapeHtml(menuxOrderNumber(o))+' · '+escapeHtml(new Date(o.created_at).toLocaleString('pt-BR'))+' · '+itemCount+' item(ns)</div></div><div class="menux-order-summary"><span class="menux-order-status">'+escapeHtml(statusNames[o.status]||o.status)+'</span><strong>'+(o.table_tab_id?'<small>Este pedido</small>':'')+moneyIncoming(o.total)+'</strong></div></div>'+mxBillHtml(o)+paymentPreview+'<div class="menux-preview"><div class="menux-products-title">PREPARAR</div>'+preview+moreNotice+'</div><div class="menux-order-actions"><button type="button" class="btn menux-view-details" data-view-order="'+o.id+'">🔎 Detalhes</button><button type="button" class="btn" data-print-online="'+o.id+'">🖨 Imprimir</button>'+
+ return '<article class="menux-order-card'+(tablePayment&&o.table_tab_id?' mxHasBill':'')+'"><div class="menux-order-top"><div><div class="menux-fulfillment-row"><div class="menux-fulfillment">'+fulfillmentLabel+'</div>'+(o.fulfillment==='delivery'&&!['cancelled','completed'].includes(o.status)?'<button type="button" class="btn menux-courier-inline" data-courier-order="'+o.id+'">'+(o.courier_name?'Motoboy · '+escapeHtml(o.courier_name):'Enviar ao motoboy')+'</button>':'')+'</div>'+manualBadge+(o.mx_departed_at&&o.status==='out_for_delivery'?'<div class="small">Em rota há <strong data-mx-clock="'+escapeHtml(o.mx_departed_at)+'"></strong></div>':o.mx_delivered_at?'<div class="small">Entregue em '+window.mxTripDuration((Date.parse(o.mx_delivered_at)-Date.parse(o.mx_departed_at))/1000)+'</div>':'')+'<div class="menux-order-customer">'+escapeHtml(o.customer_name)+'</div><div class="menux-order-meta">Pedido '+escapeHtml(menuxOrderNumber(o))+' · '+escapeHtml(new Date(o.created_at).toLocaleString('pt-BR'))+' · '+itemCount+' item(ns)</div></div><div class="menux-order-summary"><span class="menux-order-status">'+escapeHtml(statusNames[o.status]||o.status)+'</span><strong>'+(o.table_tab_id?'<small>Este pedido</small>':'')+moneyIncoming(o.total)+'</strong></div></div>'+mxBillHtml(o)+paymentPreview+'<div class="menux-preview"><div class="menux-products-title">'+(o.status==='completed'||o.status==='cancelled'?'ITENS':'PREPARAR')+'</div>'+preview+moreNotice+'</div><div class="menux-order-actions"><button type="button" class="btn menux-view-details" data-view-order="'+o.id+'">🔎 Detalhes</button><button type="button" class="btn" data-print-online="'+o.id+'">🖨 Imprimir</button>'+
 (action?'<button type="button" class="btn primary" data-incoming="'+o.id+'" data-newstatus="'+action[0]+'">'+action[1]+'</button> <button type="button" class="btn" data-incoming="'+o.id+'" data-newstatus="cancelled">Cancelar</button>':'')+'</div></article>';
- }).join('')||'<div class="empty">Nenhum pedido online encontrado.</div>')+'</div>';
+
+};
+mxDrawOrders=()=>{
+ mxDue.hidden=mxOrderView!=='active'||!due.length;
+ if(!mxDue.hidden)mxDue.textContent='Pagamento de mesa pendente · Ver em Concluídos →';
+ if(mxOrderView==='reviews'){main.replaceChildren();return}
+ const done=mxOrderView==='completed',shown=done?completed:active;
+ const expanded=main.querySelector('#mxCancelled')?.open;
+ main.innerHTML='<div class="menux-orders-header"><b>'+(done?'Concluídos hoje':'Em andamento hoje')+'</b><span class="menux-orders-auto-label">● Atualização automática</span></div>'+
+ (shown.length?'<div class="menux-orders-grid">'+shown.map(renderOrder).join('')+'</div>':'<div class="empty">'+(done?'Nenhum pedido concluído hoje.':'Nenhum pedido em andamento.')+'</div>')+
+ (done&&cancelled.length?'<details id="mxCancelled"'+(expanded?' open':'')+'><summary>Cancelados ('+cancelled.length+')</summary><div class="menux-orders-grid">'+cancelled.map(renderOrder).join('')+'</div></details>':'');
+};
+mxDrawOrders();
 // Guardar os itens do último carregamento para o modal de detalhes.
 window.__menuxOrderDetailItems=items;window.menuxCourierOrders=onlineOrders;
 
@@ -2372,7 +2413,7 @@ menuxAlertCount.textContent='';
 document.title=pendingOrders.length?'('+pendingOrders.length+') '+menuxDefaultTitle:menuxDefaultTitle;
 message.textContent=pendingOrders.length?'Você tem '+pendingOrders.length+' pedido(s) aguardando aceite. Acesse a aba Pedidos.'+(menuxSoundEnabled?'':' Clique em Ativar som para habilitar a campainha.'):'Nenhum pedido novo aguardando aceite.';
 list.innerHTML=pendingOrders.length?'<button type="button" id="menux-go-orders" style="background:#bfa366;color:#17151d;font-weight:700">Abrir Central de Pedidos</button>':'';
-const go=document.getElementById('menux-go-orders');if(go)go.onclick=()=>{box.hidden=true;document.querySelector('[data-go="orders"]')?.click();refreshMenuxOrders()};
+const go=document.getElementById('menux-go-orders');if(go)go.onclick=()=>{mxChooseView('active');box.hidden=true;document.querySelector('[data-go="orders"]')?.click();refreshMenuxOrders()};
 // No primeiro carregamento, pedidos realmente recentes também devem tocar.
 // O histórico da sessão impede que atualizações da página repitam o sino.
 const seen=menuxReadSeen();
@@ -4384,7 +4425,7 @@ window.menuxLoadReviews=load;el('menuxReviewsRefresh').addEventListener('click',
  const done=()=>{try{return JSON.parse(localStorage.getItem(key())||'{}')}catch{return {}}};
  const mark=p=>{try{const d=done();d[p]=new Date().toISOString();localStorage.setItem(key(),JSON.stringify(d));return true}catch{return false}};
  const reminder=document.getElementById('menuxReviewReminder');
- let busy=false,lastSignature='',lastTenant='';
+ let busy=false,lastSignature='',lastTenant='',reloadQueue=false;
  const tz='America/Sao_Paulo';
  const clock=d=>new Intl.DateTimeFormat('pt-BR',{timeZone:tz,hour:'2-digit',minute:'2-digit'}).format(d);
  const parts=d=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(p=>[p.type,p.value]));
@@ -4421,19 +4462,26 @@ window.menuxLoadReviews=load;el('menuxReviewsRefresh').addEventListener('click',
  }
 
  async function load(){
-  if(busy||!root||typeof sb==='undefined'||!sb||typeof restaurant==='undefined'||!restaurant?.id)return;
+  if(busy){reloadQueue=true;return}if(!root||typeof sb==='undefined'||!sb||typeof restaurant==='undefined'||!restaurant?.id)return;
   busy=true;
   try{
-   const today=day();
-   const {data,error}=await sb.from('menux_checkout_orders').select('id,customer_name,customer_phone,created_at,status').eq('restaurant_id',restaurant.id).eq('status','completed').eq('order_day',today).order('created_at',{ascending:false}).limit(500);
+   const today=day(),tenant=restaurant.id;
+   const {data,error}=await sb.from('menux_checkout_orders').select('id,customer_name,customer_phone,created_at,status,daily_number').eq('restaurant_id',restaurant.id).eq('status','completed').eq('order_day',today).order('created_at',{ascending:false}).limit(500);
    if(error)throw error;
-   const seen=new Set(),hidden=done();
+   const reviewed=new Set();
+   for(let k=0;k<data.length;k+=100){
+    const r=await sb.from('menux_store_reviews').select('order_id').eq('restaurant_id',tenant).in('order_id',data.slice(k,k+100).map(o=>o.id));
+    if(r.error)throw r.error;for(const row of r.data)reviewed.add(row.order_id);
+   }
+   if(tenant!==restaurant?.id)return;
+   const seen=new Set(data.filter(o=>reviewed.has(o.id)).map(o=>phone(o.customer_phone))),hidden=done();
    const orders=(data||[]).filter(o=>{const p=phone(o.customer_phone);if(!p||seen.has(p))return false;seen.add(p);return !hidden[p]});
    const signature=restaurant.id+'|'+today+'|'+orders.map(o=>o.id).join('|')+'|'+Object.keys(hidden).sort().join('|');
+   document.querySelector('#mxOrderViews [data-view="reviews"] b').textContent=orders.length;
    mxReviewCount=orders.length;mxReviewAt=Date.now();await checkReminder(today,orders.length);
    if(signature===lastSignature&&lastTenant===restaurant.id)return;
    lastSignature=signature;lastTenant=restaurant.id;
-   list.innerHTML=orders.length?orders.map(o=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)"><span><strong>'+safe(o.customer_name||'Cliente')+'</strong><span class="muted small"> · Pedido concluído hoje</span></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-menux-invite="'+safe(o.id)+'">WhatsApp ⭐</button><button type="button" class="btn" data-menux-invite-done="'+safe(o.id)+'">✓ Enviado / concluído</button></span></div>').join(''):'Nenhum cliente aguardando convite hoje.';
+   list.innerHTML=orders.length?orders.map(o=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)"><span><strong>'+safe(o.customer_name||'Cliente')+'</strong><span class="muted small"> · Pedido #'+safe(String(o.daily_number||'').padStart(3,'0'))+'</span></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-menux-invite="'+safe(o.id)+'">WhatsApp ⭐</button><button type="button" class="btn" data-menux-invite-done="'+safe(o.id)+'">✓ Marcar como enviado</button></span></div>').join(''):'Nenhum cliente aguardando convite hoje.';
    list.querySelectorAll('[data-menux-invite-done]').forEach(button=>button.onclick=()=>{
     const o=orders.find(x=>x.id===button.dataset.menuxInviteDone);if(!o)return;
     if(!mark(phone(o.customer_phone))){alert('Não foi possível salvar a conclusão neste navegador.');return}
@@ -4453,14 +4501,19 @@ window.menuxLoadReviews=load;el('menuxReviewsRefresh').addEventListener('click',
     }catch(e){if(tab)tab.close();alert('Não foi possível preparar o convite: '+(e.message||e))}
     finally{button.disabled=false}
    });
-  }catch(e){list.textContent='Não foi possível atualizar os convites: '+(e.message||e)}
-  finally{busy=false}
+  }catch(e){lastSignature='';document.querySelector('#mxOrderViews [data-view="reviews"] b').textContent='—';list.textContent='Não foi possível atualizar os convites: '+(e.message||e)}
+  finally{busy=false;if(reloadQueue){reloadQueue=false;void load()}}
  }
  window.menuxRefreshReviewInvites=load;
 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastSignature='';void load()}});
  let mxReviewCount=null,mxReviewAt=0;
- window.addEventListener('menux-orders-changed',()=>{mxReviewAt=0});
+ let mxCompletedSignature='';
+ window.addEventListener('menux-orders-changed',()=>queueMicrotask(()=>{
+  const signature=restaurant?.id+'|'+day()+'|'+(window.menuxCourierOrders||[]).filter(o=>o.status==='completed').map(o=>o.id+o.customer_phone).join(',');
+  if(signature===mxCompletedSignature)return;
+  mxCompletedSignature=signature;mxReviewAt=0;void load()
+ }));
  setInterval(()=>{
   if(document.hidden||!restaurant?.id)return;
   if(mxReviewCount===null||Date.now()-mxReviewAt>=300000)void load();
