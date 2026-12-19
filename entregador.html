@@ -33,7 +33,7 @@ dialog{margin:auto;width:min(92%,430px);color:var(--fg)}dialog::backdrop{backgro
 <section id="claim" hidden><h1>Aceitar convite</h1><p id="who"></p><button id="join" class="primary full">Vincular minha conta</button><button id="skip" class="full">Cancelar convite</button></section>
 <div id="board" hidden>
 <div class="row"><div><h1 id="hello"></h1><p id="shops" class="muted"></p></div><button id="sync">Atualizar</button></div>
-<button class="full" id="notify">Ativar avisos de entrega</button><p class="muted" style="margin-top:8px">Mantenha o painel aberto para receber avisos. Adicione esta página à tela inicial pelo menu do navegador.</p>
+<div class="grid"><button id="notify">Ativar avisos</button><button id="testSound">Testar som</button></div><small id="soundHint" role="status"></small><p class="muted" style="margin-top:8px">Mantenha o painel aberto para receber avisos. Adicione esta página à tela inicial pelo menu do navegador.</p>
 <section class="stats row"><div><small>Taxas de hoje</small><strong id="fees"></strong></div><div><small>Concluídas hoje</small><strong id="count"></strong></div></section>
 <nav><button id="active" aria-pressed="true">Em andamento</button><button id="past" aria-pressed="false">Histórico</button></nav>
 <div id="jobs"></div>
@@ -101,18 +101,54 @@ el('join').onclick=async()=>{el('join').disabled=true;try{await rpc('join',{p_to
 function alertJob(){
  hide('alert',false);txt('alert','Nova entrega vinculada a você.');clearTimeout(toast);toast=setTimeout(()=>hide('alert',true),6500);
  if(localStorage.mxDriverAlerts!=='1')return;
- try{navigator.vibrate?.([160,70,160]);if(beep){const osc=beep.createOscillator(),gain=beep.createGain();gain.gain.value=.12;osc.frequency.value=810;osc.connect(gain);gain.connect(beep.destination);osc.start();osc.stop(beep.currentTime+.4)}}catch{}
+ try{navigator.vibrate?.([160,70,160])}catch{}
+ playBell();
  if('Notification'in window&&Notification.permission==='granted'){
  const options={body:'Abra o painel para ver a nova entrega.',tag:'menux-entrega',icon:'./menux-icon-180.png'};
  if(alarm)alarm.showNotification('MENUX Entregador',options).catch(()=>{});else try{new Notification('MENUX Entregador',options)}catch{}
  }}
-function notifications(){txt('notify',localStorage.mxDriverAlerts==='1'?'Desativar avisos':'Ativar avisos de entrega')}
-el('notify').onclick=async()=>{
- if(localStorage.mxDriverAlerts==='1'){localStorage.mxDriverAlerts='0';notifications();return}
- localStorage.mxDriverAlerts='1';notifications();
- try{beep=new (window.AudioContext||window.webkitAudioContext)();await beep.resume()}catch{}
- try{if('Notification'in window)await Notification.requestPermission()}catch{}
- status('Avisos ativados no painel. Alertas do sistema dependem da permissão do navegador.');
+const alertsOn=()=>localStorage.mxDriverAlerts==='1';
+function notifications(){
+ txt('notify',alertsOn()?'Desativar avisos':'Ativar avisos');
+ txt('soundHint',!alertsOn()?'Avisos desligados.':beep?.state==='running'?'Som ativado para novas entregas.':'Toque em Testar som para liberar o áudio.');
+}
+async function prepareSound(){
+ try{
+  if(!beep||beep.state==='closed'){
+   beep=new (window.AudioContext||window.webkitAudioContext)();
+   beep.onstatechange=notifications;
+  }
+  if(beep.state!=='running')await Promise.race([beep.resume(),new Promise(resolve=>setTimeout(resolve,900))]);
+ }catch{}
+ notifications();
+ return beep?.state==='running';
+}
+async function playBell(test=false){
+ if(!await prepareSound()){
+  txt('soundHint','Áudio bloqueado. Confira o som da aba e toque em Testar som.');
+  return
+ }
+ if(!test&&!alertsOn())return;
+ try{
+  const now=beep.currentTime;
+  [880,1175,880,1175].forEach((hz,i)=>{
+   const osc=beep.createOscillator(),gain=beep.createGain(),t=now+[0,.19,.65,.84][i];
+   osc.frequency.value=hz;osc.connect(gain);gain.connect(beep.destination);
+   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.28,t+.012);
+   gain.gain.exponentialRampToValueAtTime(.001,t+.35);osc.start(t);osc.stop(t+.36);
+  });
+  if(test&&!alertsOn())txt('soundHint','Teste de som. Toque em Ativar avisos para ouvir novas entregas.');
+ }catch{txt('soundHint','Falha no áudio. Toque em Testar som novamente.')}
+}
+function restoreSound(){if(alertsOn()&&beep?.state!=='running')void prepareSound()}
+for(const ev of ['click','keydown','pageshow'])window.addEventListener(ev,restoreSound);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)restoreSound()});
+el('testSound').onclick=()=>playBell(true);
+el('notify').onclick=()=>{
+ localStorage.mxDriverAlerts=alertsOn()?'0':'1';notifications();
+ if(!alertsOn())return;
+ void playBell();
+ try{if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()?.catch(()=>{})}catch{}
 };
 function card(o){
  const number=String(o.customer_phone||'').replace(/\D/g,''),phone=number.length===11||number.length===10?'55'+number:number;
@@ -162,7 +198,7 @@ async function refresh(force=false){
 async function start(u){
  user=u;hide('login',true);hide('exit',false);hide('claim',!token);status('');
  if(token){txt('who','Vincular o convite ao e-mail '+user.email+'? Se a conta não for sua, saia e abra o link novamente.');return}
- hide('board',false);notifications();
+ hide('board',false);notifications();restoreSound();
  if('serviceWorker'in navigator)navigator.serviceWorker.register('./entregador-sw.js',{scope:'./entregador.html'}).then(reg=>alarm=reg).catch(()=>{});
  await refresh(true);
  channel=sb.channel('driver-board-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'menux_delivery_signal'},queue).subscribe(s=>{if(s==='SUBSCRIBED')queue()});
