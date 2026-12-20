@@ -1045,7 +1045,7 @@ function refreshMenuxCheckoutSummary(){
  const area=delivery?menuxSelectedArea():null;
  const etaHint=$('mxEtaHint');
  etaHint.hidden=!area;
- etaHint.textContent=!area?'':area.eta_minutes?'Tempo médio de entrega neste bairro após o aceite da loja: '+area.eta_minutes+' min.':'Ainda sem média para este bairro.';
+ etaHint.textContent=!area?'':area.eta_minutes?'Tempo médio de entrega neste bairro após o aceite da loja: '+area.eta_minutes+' min.':'Ainda sem média de tempo para este bairro.';
  const baseAmount=Math.max(0,totalCart()+(area?Number(area.delivery_fee):0)-(menuxCouponValidQuote()?menuxCouponQuote.discount:0)),extra=mxFees.amount(baseAmount,mxFees.rules[checkoutForm.elements.payment_method.value]);
  target.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px"><span>Produtos e adicionais</span><b>'+brl(totalCart())+'</b></div>'+
  '<div style="display:flex;justify-content:space-between;gap:12px;margin-top:7px"><span>Entrega</span><b>'+(delivery?(area?brl(area.delivery_fee):'Selecione o bairro'):(checkoutForm.elements.fulfillment.value==='table'?'Sem taxa — mesa':'Grátis — retirada'))+'</b></div>'+
