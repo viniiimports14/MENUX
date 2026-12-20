@@ -822,7 +822,7 @@ async function menuxOpenGoogleCart(){
   menuxCurrentPhone='';checkoutForm.elements.customer_phone.value='';
   menuxCloudProfile={name:'',addresses:[]};menuxRenderSavedAddresses();
  }
- refreshCart();cartModal.hidden=false;
+ refreshCart();cartModal.hidden=false;void refreshAreaMeans();
 }
 async function menuxRestoreGoogleSession(){
  try{
@@ -889,7 +889,7 @@ function menuxCompletePhoneStep(){
  checkoutForm.elements.customer_phone.value=phone;
  const saved=menuxSelectedProfile();if(saved)menuxProfileToForm(saved);else{checkoutForm.elements.customer_name.value='';menuxRenderSavedAddresses();}menuxPrefillQrTable();
  try{localStorage.setItem('menux:last-phone:'+checkoutSlug,phone);}catch(e){}
- refreshCart();cartModal.hidden=false;
+ refreshCart();cartModal.hidden=false;void refreshAreaMeans();
 }
 $('menux-phone-first').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,11);$('menux-phone-error').textContent='';});
 $('menux-phone-first').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();menuxCompletePhoneStep();}});
@@ -1044,8 +1044,8 @@ function refreshMenuxCheckoutSummary(){
  const delivery=checkoutForm.elements.fulfillment.value==='delivery';
  const area=delivery?menuxSelectedArea():null;
  const etaHint=$('mxEtaHint');
- etaHint.hidden=!area?.eta_minutes;
- etaHint.textContent=area?.eta_minutes?'Previsão de entrega em '+area.eta_minutes+' min após a loja aceitar seu pedido.':'';
+ etaHint.hidden=!area;
+ etaHint.textContent=!area?'':area.eta_minutes?'Tempo médio de entrega neste bairro após o aceite da loja: '+area.eta_minutes+' min.':'Ainda sem média para este bairro.';
  const baseAmount=Math.max(0,totalCart()+(area?Number(area.delivery_fee):0)-(menuxCouponValidQuote()?menuxCouponQuote.discount:0)),extra=mxFees.amount(baseAmount,mxFees.rules[checkoutForm.elements.payment_method.value]);
  target.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px"><span>Produtos e adicionais</span><b>'+brl(totalCart())+'</b></div>'+
  '<div style="display:flex;justify-content:space-between;gap:12px;margin-top:7px"><span>Entrega</span><b>'+(delivery?(area?brl(area.delivery_fee):'Selecione o bairro'):(checkoutForm.elements.fulfillment.value==='table'?'Sem taxa — mesa':'Grátis — retirada'))+'</b></div>'+
@@ -1053,12 +1053,27 @@ function refreshMenuxCheckoutSummary(){
  (extra?'<div style="display:flex;justify-content:space-between"><span>Acréscimo por pagamento</span><b>+ '+brl(extra)+'</b></div>':'')+
  '<div style="display:flex;justify-content:space-between;gap:12px;margin-top:9px;padding-top:9px;border-top:1px solid #8885"><strong>Total previsto</strong><strong>'+brl(baseAmount+extra)+'</strong></div>';
 }
+async function refreshAreaMeans(){
+ if(!menuxAreasReady)return;
+ try{
+  const {data,error}=await checkoutSb.rpc('menux_public_delivery_areas',{p_slug:checkoutSlug});
+  if(error||!Array.isArray(data))return;
+  const areas=new Map(data.map(a=>[String(a.id),a.eta_minutes]));
+  const select=$('delivery-area');
+  for(const a of menuxDeliveryAreas){
+   a.eta_minutes=areas.get(String(a.id))||null;
+   const opt=Array.from(select.options).find(o=>o.value===String(a.id));
+   if(opt)opt.textContent=a.name+(a.eta_minutes?' — '+Number(a.eta_minutes)+' min em média':'');
+  }
+  refreshMenuxCheckoutSummary();
+ }catch(e){console.warn('Não foi possível atualizar as médias de entrega.',e)}
+}
 async function loadMenuxDeliveryAreas(){
  menuxAreasReady=false;const select=$('delivery-area');select.innerHTML='<option value="">Carregando regiões...</option>';
  try{
   const {data,error}=await checkoutSb.rpc('menux_public_delivery_areas',{p_slug:checkoutSlug});if(error)throw error;
   menuxDeliveryAreas=Array.isArray(data)?data:[];
-  select.innerHTML='<option value="">Selecione seu bairro / região</option>'+menuxDeliveryAreas.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+(a.eta_minutes?' — '+Number(a.eta_minutes)+' min':'')+'</option>').join('');
+  select.innerHTML='<option value="">Selecione seu bairro / região</option>'+menuxDeliveryAreas.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+(a.eta_minutes?' — '+Number(a.eta_minutes)+' min em média':'')+'</option>').join('');
   $('delivery-area-info').textContent=menuxDeliveryAreas.length?'Selecione uma região atendida pelo estabelecimento.':'Esta loja ainda não cadastrou regiões de entrega. Você pode escolher retirada.';
   menuxAreasReady=true;
   const savedArea=menuxSelectedProfile()?.addresses?.at(-1)?.delivery_area_id;
