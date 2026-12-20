@@ -390,7 +390,7 @@ body:has(#mxGoogleTop:not([hidden])) .menu-category{scroll-margin-top:calc(150px
           <label for="menux-fulfillment">Como deseja receber? <em>*</em></label><select id="menux-fulfillment" name="fulfillment"><option value="pickup">🏬 Retirar no estabelecimento</option><option value="delivery">🚚 Receber no endereço</option><option value="table">🍽️ Consumir na mesa</option></select>
           <div id="table-block" hidden><label for="menux-table-number">Número da mesa <em>*</em></label><input id="menux-table-number" name="table_number" type="text" maxlength="20" placeholder="Ex.: 12 ou A3" autocomplete="off" inputmode="text"><p class="muted" style="font-size:13px;margin:6px 0">Informe a identificação da mesa para o estabelecimento localizar seu pedido.</p></div>
           <div id="address-block" hidden><label for="delivery-area">Bairro / região de entrega <em>*</em></label><select name="delivery_area_id" id="delivery-area" required disabled><option value="">Carregando regiões...</option></select><p id="delivery-area-info" class="muted" role="status" style="font-size:13px;margin:6px 0"></p><div class="menux-address-fields" role="group" aria-label="Endereço para entrega">
-  <div class="menux-saved-address-row"><label for="menux-saved-addresses">Meus endereços salvos</label><div class="premium-saved-controls"><select id="menux-saved-addresses"><option value="">Digitar novo endereço</option></select><button id="menux-address-new" type="button">+ Novo endereço</button></div><div id="premiumSavedSummary" hidden><span id="premiumSavedText"></span><button type="button" id="premiumEditAddress">Editar endereço</button></div></div>
+  <div class="menux-saved-address-row"><label for="menux-saved-addresses">Meus endereços salvos</label><div class="premium-saved-controls"><select id="menux-saved-addresses"><option value="">Digitar novo endereço</option></select><button id="menux-address-new" type="button">+ Novo endereço</button></div><div id="premiumSavedSummary" hidden><span id="premiumSavedText"></span><button type="button" id="premiumEditAddress">Editar endereço</button></div><p hidden role="status" id="mxEtaHint" style="margin:9px 0 0;font-size:14px;font-weight:600"></p></div>
   <div class="menux-cep-row"><label for="menux-cep">CEP <span class="menux-optional">Opcional</span></label><div class="menux-cep-input"><input id="menux-cep" name="cep" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000"><button type="button" id="menux-cep-search">Buscar CEP</button></div><small id="menux-cep-feedback" role="status">Informe o CEP para completar a rua automaticamente. Confirme o endereço antes de enviar.</small></div>
   <div class="menux-address-street"><label for="menux-street">Rua / avenida <em>*</em></label><input id="menux-street" name="street" type="text" maxlength="160" autocomplete="address-line1" placeholder="Ex.: Rua das Flores"></div>
   <div><label for="menux-number">Número <em>*</em></label><input id="menux-number" name="house_number" type="text" maxlength="20" placeholder="Ex.: 125 ou S/N"></div>
@@ -1043,6 +1043,9 @@ function refreshMenuxCheckoutSummary(){
  const target=$('checkout-summary');if(!target)return;
  const delivery=checkoutForm.elements.fulfillment.value==='delivery';
  const area=delivery?menuxSelectedArea():null;
+ const etaHint=$('mxEtaHint');
+ etaHint.hidden=!area?.eta_minutes;
+ etaHint.textContent=area?.eta_minutes?'Previsão de entrega em '+area.eta_minutes+' min após a loja aceitar seu pedido.':'';
  const baseAmount=Math.max(0,totalCart()+(area?Number(area.delivery_fee):0)-(menuxCouponValidQuote()?menuxCouponQuote.discount:0)),extra=mxFees.amount(baseAmount,mxFees.rules[checkoutForm.elements.payment_method.value]);
  target.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px"><span>Produtos e adicionais</span><b>'+brl(totalCart())+'</b></div>'+
  '<div style="display:flex;justify-content:space-between;gap:12px;margin-top:7px"><span>Entrega</span><b>'+(delivery?(area?brl(area.delivery_fee):'Selecione o bairro'):(checkoutForm.elements.fulfillment.value==='table'?'Sem taxa — mesa':'Grátis — retirada'))+'</b></div>'+
@@ -1055,7 +1058,7 @@ async function loadMenuxDeliveryAreas(){
  try{
   const {data,error}=await checkoutSb.rpc('menux_public_delivery_areas',{p_slug:checkoutSlug});if(error)throw error;
   menuxDeliveryAreas=Array.isArray(data)?data:[];
-  select.innerHTML='<option value="">Selecione seu bairro / região</option>'+menuxDeliveryAreas.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
+  select.innerHTML='<option value="">Selecione seu bairro / região</option>'+menuxDeliveryAreas.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+(a.eta_minutes?' — '+Number(a.eta_minutes)+' min':'')+'</option>').join('');
   $('delivery-area-info').textContent=menuxDeliveryAreas.length?'Selecione uma região atendida pelo estabelecimento.':'Esta loja ainda não cadastrou regiões de entrega. Você pode escolher retirada.';
   menuxAreasReady=true;
   const savedArea=menuxSelectedProfile()?.addresses?.at(-1)?.delivery_area_id;
