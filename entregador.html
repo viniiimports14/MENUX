@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
 <title>MENUX • Entregador</title><link rel="manifest" href="entregador.webmanifest"><link rel="apple-touch-icon" href="menux-icon-180.png">
 <meta name="theme-color" content="#111112">
 <style>
@@ -240,6 +240,13 @@ function card(o){
  (o.status==='out_for_delivery'?'<button class="primary full" data-finish="'+esc(o.id)+'">Confirmar entrega</button>':'<small>Aguardando a loja marcar “Saiu para entrega”.</small>')+'</article>';
 }
 function queue(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(true),150)}
+let driverInitialized=false;
+function restrictBoard(){
+ hide('board',true);hide('alert',true);
+ jobs=[];seen=null;current=null;historyKey='';
+ if(el('finish').open)el('finish').close();
+ for(const id of ['jobs','history','hello','shops','fees','count','summary'])el(id).replaceChildren();
+}
 async function refresh(force=false){
  if(!user||token)return;
  const request=++seq,t=today(),[from,to]=bounds(),key=from+'|'+to;
@@ -248,6 +255,13 @@ async function refresh(force=false){
  try{
  const data=await rpc('board',{p_from:valid?from:t,p_to:valid?to:t,p_history:hist});
  if(request!==seq)return;
+ if(!data.drivers?.length){
+  restrictBoard();
+  status('Acesso exclusivo para motoboys com vínculo ativo em uma loja da MENUX. Peça ao lojista um convite ou confira sua conta.');
+  return;
+ }
+ hide('board',false);
+ if(!driverInitialized){driverInitialized=true;notifications();restoreSound();initPush()}
  const changed=JSON.stringify(data.jobs)!==JSON.stringify(jobs);
  jobs=data.jobs;mxTimeOffset=Date.parse(data.now)-Date.now();
  if(seen&&jobs.some(o=>!seen.has(o.id)))alertJob();
@@ -269,14 +283,13 @@ async function refresh(force=false){
  status('Atualizado às '+new Date().toLocaleTimeString('pt-BR'));
  }catch(e){
  if(request!==seq)return;
- txt('shops','');el('jobs').replaceChildren();el('history').replaceChildren();txt('fees','—');txt('count','—');txt('summary','');historyKey='';
+ restrictBoard();
  status('Sem atualização. Confira a conexão ou entre novamente.',true);
  }}
 async function start(u){
  user=u;hide('login',true);hide('exit',false);hide('claim',!token);status('');
  if(token){txt('who','Vincular o convite ao e-mail '+user.email+'? Se a conta não for sua, saia e abra o link novamente.');return}
- hide('board',false);notifications();restoreSound();
- initPush();
+ hide('board',true);status('Verificando vínculo com a loja…');
  await refresh(true);
  channel=sb.channel('driver-board-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'menux_delivery_signal'},queue).subscribe(s=>{if(s==='SUBSCRIBED')queue()});
 }
