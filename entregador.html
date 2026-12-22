@@ -32,7 +32,7 @@ dialog{margin:auto;width:min(92%,430px);color:var(--fg)}dialog::backdrop{backgro
 .route-btn:hover{filter:brightness(1.07)}
 .route-btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .route-btn:active{transform:translateY(2px);box-shadow:inset 0 2px 4px #0003}
-</style></head><body><main>
+#driverSwitch{padding:13px 15px;border:1px solid var(--gold);background:var(--panel);color:var(--gold);font-weight:750;border-radius:16px}#driverSwitch[hidden]{display:none!important}#driverStore{font-size:16px;font-weight:700;max-width:100%;text-overflow:ellipsis}#driverTip{display:block;font-size:12px;line-height:1.45;margin-top:8px;font-weight:400}</style></head><body><main>
 <header><div><b>MENUX</b><div class="tag">ENTREGADOR</div></div><div class="row"><button id="theme">Modo claro</button><button id="exit" hidden>Sair</button></div></header>
 <div id="alert" role="alert" hidden></div><div id="status" role="status"></div>
 <section id="login" hidden><h1 id="title">Acessar entregas</h1><p id="intro" class="muted">Use sua conta de entregador. No primeiro acesso, abra o convite enviado pela loja.</p>
@@ -43,6 +43,7 @@ dialog{margin:auto;width:min(92%,430px);color:var(--fg)}dialog::backdrop{backgro
 <button id="switch" class="full" hidden>Já tenho conta</button></section>
 <section id="claim" hidden><h1>Aceitar convite</h1><p id="who"></p><button id="join" class="primary full">Vincular minha conta</button><button id="skip" class="full">Cancelar convite</button></section>
 <div id="board" hidden>
+<label id="driverSwitch" hidden>Trocar de loja<select id="driverStore" aria-describedby="driverTip"></select><small id="driverTip">O número ao lado da loja indica entregas em andamento. Você continua recebendo avisos das lojas vinculadas.</small></label>
 <div class="row"><div><h1 id="hello"></h1><p id="shops" style="white-space:pre-line" class="muted"></p></div><button id="sync">Atualizar</button></div>
 <button class="full" id="notify">Ativar avisos</button><p class="muted" id="pushInfo" role="status" style="margin-top:8px">No iPhone, abra o app pela Tela de Início e ative os avisos.</p>
 <section class="stats row"><div><small>Taxas de hoje</small><strong id="fees"></strong></div><div><small>Concluídas hoje</small><strong id="count"></strong></div></section>
@@ -82,7 +83,7 @@ function login(){
  txt('title',signup?'Crie seu acesso':'Acessar entregas');txt('enter',signup?'Criar conta':'Entrar');
  txt('switch',signup?'Já tenho conta':'Criar conta de entregador');
  el('pass').autocomplete=signup?'new-password':'current-password';
- if(token)txt('intro',signup?'Já usa a MENUX? Toque em “Já tenho conta”. Para criar uma conta, use seu próprio e-mail e uma senha de pelo menos 8 caracteres.':'Entre para aceitar o convite da loja.');
+ if(token)txt('intro',signup?'Já entrega para outra loja? Toque em “Já tenho conta” e use o mesmo e-mail e senha. Para criar uma conta, use seu próprio e-mail e uma senha de pelo menos 8 caracteres.':'Entre para aceitar o convite da loja.');
 }
 el('switch').onclick=()=>{signup=!signup;status('');el('pass').value=el('again').value='';login()};
 el('auth').onsubmit=async e=>{
@@ -108,9 +109,9 @@ el('auth').onsubmit=async e=>{
 };
 el('exit').onclick=async()=>{await removeDevice().catch(()=>{});localStorage.mxDriverAlerts='0';sessionStorage.removeItem('mxInvite');await sb.auth.signOut({scope:'local'});localStorage.removeItem('menux_driver_auth');location.replace(location.pathname)};
 el('skip').onclick=()=>{sessionStorage.removeItem('mxInvite');location.replace(location.pathname)};
-el('join').onclick=async()=>{el('join').disabled=true;try{await rpc('join',{p_token:token});sessionStorage.removeItem('mxInvite');token='';await start(user)}catch(e){status(e.message,true)}finally{el('join').disabled=false}};
-function alertJob(){
- hide('alert',false);txt('alert','Nova entrega vinculada a você.');clearTimeout(toast);toast=setTimeout(()=>hide('alert',true),6500);
+el('join').onclick=async()=>{el('join').disabled=true;try{joinedDriver=await rpc('join',{p_token:token});sessionStorage.removeItem('mxInvite');token='';await start(user)}catch(e){status(e.message,true)}finally{el('join').disabled=false}};
+function alertJob(store){
+ hide('alert',false);txt('alert',store?'Nova entrega · '+store:'Nova entrega vinculada a você.');clearTimeout(toast);toast=setTimeout(()=>hide('alert',true),6500);
  if(localStorage.mxDriverAlerts!=='1')return;
  try{navigator.vibrate?.([160,70,160])}catch{}
  playBell();
@@ -241,7 +242,54 @@ function card(o){
 }
 function queue(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(true),150)}
 let driverInitialized=false;
+let driverStore='',driverOptions='',driverSnapshot=null,joinedDriver='';
+const driverStoreKey=()=> 'menux:driver:store:'+user.id;
+function chooseDriverStore(data){
+ const shops=new Map();
+ for(const d of data.drivers)if(d.restaurant_id)shops.set(d.restaurant_id,d);
+ const list=[...shops.values()].sort((a,b)=>a.store.localeCompare(b.store,'pt-BR')||a.restaurant_id.localeCompare(b.restaurant_id));
+ if(!list.length)throw Error('Atualize o aplicativo.');
+ let preferred=driverStore;
+ if(!preferred)try{preferred=localStorage.getItem(driverStoreKey())}catch{}
+ const selected=data.drivers.find(d=>d.id===joinedDriver)||shops.get(preferred)||list[0];
+ joinedDriver='';
+ const changed=driverStore!==selected.restaurant_id;
+ driverStore=selected.restaurant_id;
+ try{localStorage.setItem(driverStoreKey(),driverStore)}catch{}
+ const menu=el('driverStore');
+ const options=list.map(d=>{
+  const count=data.jobs.filter(j=>j.restaurant_id===d.restaurant_id).length;
+  const suffix=list.some(x=>x.store===d.store&&x.restaurant_id!==d.restaurant_id)?' · '+d.restaurant_id.slice(0,6):'';
+  return [d.restaurant_id,d.store+suffix+(count?' ('+count+')':'')];
+ });
+ const signature=JSON.stringify(options);
+ if(signature!==driverOptions){menu.replaceChildren(...options.map(([id,label])=>new Option(label,id)));driverOptions=signature}
+ menu.value=driverStore;hide('driverSwitch',list.length<2);
+ if(changed)clearDriverView();
+ txt('hello','Olá, '+selected.name);
+ txt('shops',selected.store+' · '+mxMean(selected.timing));
+ return changed;
+}
+function clearDriverView(){
+ jobs=[];current=null;historyKey='';
+ if(el('finish').open)el('finish').close();
+ for(const id of ['jobs','history','hello','shops','summary'])el(id).replaceChildren();
+ txt('fees','—');txt('count','—');txt('active','Em andamento');
+}
+function showDriverJobs(data){
+ jobs=data.jobs.filter(o=>o.restaurant_id===driverStore);
+ el('jobs').innerHTML=jobs.map(card).join('')||'<section>Nenhuma entrega em andamento.</section>';
+ txt('active','Em andamento ('+jobs.length+')');
+}
+el('driverStore').onchange=()=>{
+ const id=el('driverStore').value;
+ if(!driverSnapshot||!driverSnapshot.drivers.some(d=>d.restaurant_id===id)||id===driverStore)return;
+ ++seq;clearDriverView();hide('alert',true);driverStore=id;
+ chooseDriverStore(driverSnapshot);showDriverJobs(driverSnapshot);
+ status('Atualizando a loja…');void refresh(true);
+};
 function restrictBoard(){
+ driverSnapshot=null;driverOptions='';driverStore='';el('driverStore').replaceChildren();
  hide('board',true);hide('alert',true);
  jobs=[];seen=null;current=null;historyKey='';
  if(el('finish').open)el('finish').close();
@@ -262,20 +310,21 @@ async function refresh(force=false){
  }
  hide('board',false);
  if(!driverInitialized){driverInitialized=true;notifications();restoreSound();initPush()}
- const changed=JSON.stringify(data.jobs)!==JSON.stringify(jobs);
- jobs=data.jobs;mxTimeOffset=Date.parse(data.now)-Date.now();
- if(seen&&jobs.some(o=>!seen.has(o.id)))alertJob();
- seen=new Set(jobs.map(o=>o.id));
- if(current&&!seen.has(current.id)&&!el('done').disabled)el('finish').close();
- txt('hello',data.drivers.length?'Olá, '+data.drivers[0].name:'Aguardando convite');
- txt('shops',data.drivers.map(d=>d.store+' · '+mxMean(d.timing)).join('\n')||'Peça ao lojista um link de acesso.');
- el('jobs').innerHTML=jobs.map(card).join('')||'<section>Nenhuma entrega em andamento.</section>';
- txt('active','Em andamento ('+jobs.length+')');
+ driverSnapshot=data;
+ const switched=chooseDriverStore(data);
+ const oldJobs=jobs;
+ mxTimeOffset=Date.parse(data.now)-Date.now();
+ const fresh=seen&&data.jobs.find(o=>!seen.has(o.id));
+ if(fresh)alertJob(fresh.store);
+ seen=new Set(data.jobs.map(o=>o.id));
+ showDriverJobs(data);
+ const changed=switched||JSON.stringify(oldJobs)!==JSON.stringify(jobs);
+ if(current&&!jobs.some(o=>o.id===current.id)&&!el('done').disabled){el('finish').close();current=null}
  if(hist){
-  historyKey=key;lastDay=t;
-  const rows=data.history;
-  const daily=valid&&from<=t&&to>=t?rows.filter(o=>o.order_day===t):(valid?(await rpc('board',{p_from:t,p_to:t,p_history:true})).history:rows);
+  const rows=data.history.filter(o=>o.restaurant_id===driverStore);
+  const daily=valid&&from<=t&&to>=t?rows.filter(o=>o.order_day===t):(valid?(await rpc('board',{p_from:t,p_to:t,p_history:true})).history.filter(o=>o.restaurant_id===driverStore):rows);
   if(request!==seq)return;
+  historyKey=key;lastDay=t;
   txt('fees',sum(daily));txt('count',daily.length);
   txt('summary',valid?rows.length+(rows.length===1?' entrega · ':' entregas · ')+sum(rows)+' em taxas':'Confira as datas selecionadas.');
   el('history').innerHTML=valid?rows.map(o=>'<article class="row"><div><strong>'+esc(num(o))+' · '+esc(o.store)+'</strong><br><small>'+esc(o.order_day.split('-').reverse().join('/'))+(o.duration_s!=null?' · '+mxDuration(o.duration_s):'')+'</small></div><b>'+fmt(o.fee)+'</b></article>').join(''):'';
